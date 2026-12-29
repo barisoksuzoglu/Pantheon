@@ -45,6 +45,9 @@ about 440 MB.
 - Data and settings live in `~/Library/Application Support/Pantheon` (`PANTHEON_HOME`), separate from this project
   folder's `data/` and `config.local.json`. Sign-ins are shared with the project folder through the Keychain.
 - The app's scheduler uses its own launchd label, `app.pantheon.scheduler`, and is switched on from the Calendar.
+- **After replacing Pantheon.app with a new build, register the scheduler again**: macOS ties it to the old build's
+  signature and otherwise refuses to start it (`OS_REASON_CODESIGNING`). Turn it off and on in the Calendar, or
+  `launchctl bootout` + `bootstrap` the plist, then check that `scheduler_state.json` shows a new `last_tick_at`.
 
 ### Windows version (Pantheon-Windows.zip)
 
