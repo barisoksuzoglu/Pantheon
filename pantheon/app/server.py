@@ -23,7 +23,7 @@ Routes
   POST /api/clips/<id>           {choices: {clip_id: "approved" | "rejected" | null}}
   POST /api/clips/<id>/continue  every clip decided: approved ones go on to VULCAN and MERLIN, rejected are deleted
 
-The pipeline runs in one background worker (one job at a time: analysis and rendering use every core).
+The pipeline runs in background workers: `app.parallel_recordings` recordings at once (default 2), the rest queue.
 The calendar dashboard and review pages run inside this process on their own ports.
 """
 from __future__ import annotations
@@ -85,19 +85,21 @@ class App:
         self.cfg = cfg
         self.q: queue.Queue[str] = queue.Queue()
         self.queued: list[str] = []
-        self.running: str | None = None
+        self.running: set[str] = set()
         self.logs: dict[str, collections.deque] = {}
         self.reviews: dict[str, tuple] = {}     # job id -> (port, server), oldest first
         self.last_ping = time.time()            # an open Pantheon page pings /api/ping (Linux launcher: when to stop)
         self.accounts: tuple[float, dict] = (0.0, {})
         self.lock = threading.Lock()
         self.dash_url = None
-        threading.Thread(target=self._worker, daemon=True).start()
+        self.workers = max(1, min(4, int(cfg.app.parallel_recordings)))
+        for _ in range(self.workers):
+            threading.Thread(target=self._worker, daemon=True).start()
 
     # ---------- background pipeline ----------
     def enqueue(self, job_id: str) -> None:
         with self.lock:
-            if job_id != self.running and job_id not in self.queued:
+            if job_id not in self.running and job_id not in self.queued:
                 self.queued.append(job_id)
                 self.q.put(job_id)
 
@@ -118,7 +120,7 @@ class App:
             with self.lock:
                 if job_id in self.queued:
                     self.queued.remove(job_id)
-                self.running = job_id
+                self.running.add(job_id)
             log = lambda s, j=job_id: self._log(j, s)  # noqa: E731
             try:
                 cfg = load_config()                 # pick up config.local.json changes between runs
@@ -133,7 +135,7 @@ class App:
                 log(traceback.format_exc()[-1500:])
             finally:
                 with self.lock:
-                    self.running = None
+                    self.running.discard(job_id)
 
     # ---------- side servers ----------
     def start_dashboard(self) -> str:
@@ -298,7 +300,7 @@ class App:
                            for n in jobs.STAGES},
                 "posts": posts, "thumb": thumb,
                 "clip_counts": clips.counts(j) if j.stage("clips")["status"] == "waiting" else None,
-                "running": self.running == j.id, "queued": j.id in self.queued,
+                "running": j.id in self.running, "queued": j.id in self.queued,
                 "has_report": j.path("90_report", "report.md").exists()}
 
     def home(self) -> dict:
@@ -306,7 +308,7 @@ class App:
         return {"name": "Pantheon", "disk": {"free": du.free, "total": du.total},
                 "mode": self.cfg.publishing.mode, "agents": AGENTS, "os": OS_NAME, "stages": jobs.STAGES,
                 "jobs": [self.job_summary(j) for j in reversed(jobs.list_jobs(self.cfg.jobs_dir))],
-                "running": self.running, "queued": list(self.queued), "calendar_url": self.start_dashboard(),
+                "running": sorted(self.running), "queued": list(self.queued), "parallel": self.workers, "calendar_url": self.start_dashboard(),
                 "max_manual_clip_s": jobs.MAX_MANUAL_CLIP_S,
                 "clip_check": self.cfg.publishing.clip_check,
                 "clip_check_approves_posts": self.cfg.publishing.clip_check_approves_posts}
@@ -314,7 +316,7 @@ class App:
     def clips_waiting(self) -> dict:
         out = []
         for j in reversed(jobs.list_jobs(self.cfg.jobs_dir)):
-            if j.stage("clips")["status"] != "waiting" or self.running == j.id:
+            if j.stage("clips")["status"] != "waiting" or j.id in self.running:
                 continue
             out.append({"id": j.id, "name": j.state["source"].get("original_name"), "counts": clips.counts(j),
                         "platforms": jobs.job_options(j)["platforms"], "clips": clips.clip_list(j)})
@@ -397,7 +399,7 @@ class App:
         from ..merlin import calendar as cal_mod
         from ..publish.stage import is_held
         j = jobs.find_job(self.cfg.jobs_dir, job_id)
-        if self.running == j.id:
+        if j.id in self.running:
             raise BadRequest("this job is running; wait for it to stop first")
         cancelled = 0
         if self.cfg.calendar_path.exists():
@@ -582,7 +584,7 @@ def make_handler(app: App):
                     if act == "trash":
                         return self._json({"ok": True, **app.trash(j.id)})
                     if act == "options":
-                        if app.running == j.id:
+                        if j.id in app.running:
                             raise BadRequest("this job is running; change agents after it stops")
                         new = jobs.normalise_options(body.get("options") or {})
                         problems = jobs.check_options(new, j.state["source"]["duration_s"])
@@ -596,7 +598,7 @@ def make_handler(app: App):
                 m = re.fullmatch(r"/api/clips/([\w.-]+)(/continue)?", path)
                 if m:
                     j = jobs.find_job(app.cfg.jobs_dir, m.group(1))
-                    if app.running == j.id:
+                    if j.id in app.running:
                         raise BadRequest("this recording is being processed right now; try again in a moment")
                     if j.stage("clips")["status"] != "waiting":
                         raise BadRequest("this recording isn't waiting for a clip check")

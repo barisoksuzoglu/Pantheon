@@ -45,7 +45,9 @@ Session ids (to message each other) are listed at the end of this file.
 8. **Mode A** (default): nothing is uploaded unless the calendar entry is `approved`. **Mode B** only when
    `publishing.mode == "auto"` in `config.local.json`, set by the guitarist.
 9. **Disk is ~94 % full**: don't create large temporary files outside job folders; clean up what you create.
-10. **No git yet**: be careful; there is no undo. Back up a file to the scratchpad before a large change.
+10. **Git**: the code is on GitHub and the repository is **public**. Never commit `config.local.json`, `data/`, keys,
+    tokens or personal pictures. The website files in the root (`index.html`, `privacy.html`, `terms.html`,
+    `style.css`, `tiktok*.txt`) are served by GitHub Pages: leave them where they are.
 
 ## Publishing contract (ATHENA / APOLLO / ZEUS ↔ MERLIN)
 
@@ -61,14 +63,5 @@ your platform in `config.py` (tell the HUB), never secrets: app ids/secrets also
 
 ## Session ids
 
-Send messages with `SendMessage` to the id (or the name, if `ListAgents` shows it unambiguously).
-
-| Agent | name | session id |
-|---|---|---|
-| HUB | (original session) | `local_dfbfa82e-366e-4a21-8990-3625cc4a0fda` |
-| ORION | orion | `local_3c6e62cf-0c50-4ede-9837-9d7d0b988b04` |
-| VULCAN | vulcan | `local_28b5dea5-5643-4c0c-afac-5e039c8648aa` |
-| MERLIN | merlin | `local_8fca9197-1645-4b96-9458-1bf9d0916fc0` |
-| ATHENA | athena | `local_84c5814e-1020-4cbf-9347-9ae8e11d8a01` |
-| APOLLO | apollo | `local_98dd8801-ff44-4a00-ae43-2ed3cc50f9a2` |
-| ZEUS | zeus | `local_1c4f3298-8ec3-4789-8545-fa2edb69eaef` |
+The original seven sessions are closed. One Pantheon session now looks after all agents; the file ownership above
+still describes which code belongs to which agent.

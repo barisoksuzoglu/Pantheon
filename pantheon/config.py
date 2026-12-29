@@ -131,6 +131,11 @@ class TikTokConfig:
 
 
 @dataclass
+class AppConfig:
+    parallel_recordings: int = 2      # recordings processed at the same time (1-4); more only compete for the same cores
+
+
+@dataclass
 class Config:
     data_dir: Path = field(default_factory=lambda: HOME_DIR / "data")
     orion: OrionConfig = field(default_factory=OrionConfig)
@@ -140,6 +145,7 @@ class Config:
     instagram: InstagramConfig = field(default_factory=InstagramConfig)
     youtube: YouTubeConfig = field(default_factory=YouTubeConfig)
     tiktok: TikTokConfig = field(default_factory=TikTokConfig)
+    app: AppConfig = field(default_factory=AppConfig)
 
     @property
     def jobs_dir(self) -> Path:
@@ -164,7 +170,7 @@ def load_config() -> Config:
             cfg.data_dir = Path(raw["data_dir"]).expanduser()
         for section, klass in (("orion", OrionConfig), ("vulcan", VulcanConfig), ("merlin", MerlinConfig),
                                ("publishing", PublishingConfig), ("instagram", InstagramConfig),
-                               ("youtube", YouTubeConfig), ("tiktok", TikTokConfig)):
+                               ("youtube", YouTubeConfig), ("tiktok", TikTokConfig), ("app", AppConfig)):
             for f in fields(klass):
                 if f.name in raw.get(section, {}):
                     setattr(getattr(cfg, section), f.name, raw[section][f.name])

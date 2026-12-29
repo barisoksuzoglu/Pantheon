@@ -6,7 +6,7 @@ import shutil
 import time
 from pathlib import Path
 
-from .. import media
+from .. import hdr, media
 from ..config import Config
 from ..jobs import Job, write_json
 from ..models import OrionOutput, VulcanClip, VulcanOutput
@@ -46,7 +46,7 @@ def _rating_for(clip, ratings: list[dict]) -> dict | None:
     return hits[0] if hits else None
 
 
-def _encode(src: Path, dst: Path, vgraph: str, achain: str, rate, cfg) -> None:
+def _encode(src: Path, dst: Path, vgraph: str, achain: str, rate, cfg, duration_s: float) -> None:
     gop = int(round(float(rate) * 2))
     media.run([media._require("ffmpeg"), "-y", "-v", "error", "-i", str(src),
                "-filter_complex", f"{vgraph};[0:a]{achain}[a]", "-map", "[v]", "-map", "[a]",
@@ -54,6 +54,7 @@ def _encode(src: Path, dst: Path, vgraph: str, achain: str, rate, cfg) -> None:
                "-profile:v", "high", "-level:v", "4.2", "-pix_fmt", "yuv420p", "-g", str(gop), "-bf", "2",
                "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-color_range", "tv",
                "-c:a", "aac", "-b:a", cfg.audio_bitrate, "-ar", "48000", "-ac", "2",
+               "-t", f"{duration_s:.3f}",                     # loudnorm rounds the sound up to the next 0.1 s
                "-movflags", "+faststart", "-map_metadata", "-1", str(dst)])
 
 
@@ -61,11 +62,7 @@ def process_clip(job: Job, clip, out_dir: Path, cfg: Config, log=print) -> Vulca
     vc = cfg.vulcan
     src = job.root / clip.file
     info = media.video_info(media.probe(src))
-    if (info.get("color_transfer") or "") in V.HDR_TRANSFERS:
-        raise V.UnsupportedSource(
-            f"HDR source ({info['color_transfer']}): this ffmpeg build can't tone-map HDR to SDR yet. "
-            "Re-export the video as SDR (iPhone: Settings → Camera → Formats → turn off HDR Video, or share with "
-            "'Most Compatible'), then upload it again.")
+    to_sdr = hdr.sdr_filter(info)
     w, h = info["width"], info["height"]
 
     # Audio: measure → corrective filters → loudness analysis after them → linear normalisation
@@ -79,13 +76,16 @@ def process_clip(job: Job, clip, out_dir: Path, cfg: Config, log=print) -> Vulca
                  f"(no compression; dynamics untouched), true peak kept ≤ {vc.true_peak_db} dBTP")
 
     # Picture: framing, exposure, frame rate
-    pic = V.analyse_picture(src, w, h)
+    pic = V.analyse_picture(src, w, h, to_sdr=to_sdr)
     framing = V.plan_framing(w, h, pic, vc)
     eq, eq_why = V.plan_exposure(pic)
     rate = V.output_rate(info["fps"], vc)
-    vgraph = V.filter_graph(framing, eq, rate, vc)
+    vgraph = V.filter_graph(framing, eq, rate, vc, to_sdr=to_sdr)
     v_why = [framing["why"], eq_why, V.look_filter(vc.look)[1],
              f"{info['fps']:.2f} fps → constant {float(rate):.2f} fps" + (" (source was variable)" if info["vfr"] else "")]
+    if to_sdr:
+        v_why.insert(0, f"HDR ({hdr.HDR_TRANSFERS[info['color_transfer']]}) converted to standard colour (SDR), which every "
+                        "platform shows the same way")
     warnings = []
     if framing["upscale"] > vc.max_upscale:
         warnings.append(f"picture enlarged {framing['upscale']}× to reach {vc.width}×{vc.height}; may look soft")
@@ -96,7 +96,7 @@ def process_clip(job: Job, clip, out_dir: Path, cfg: Config, log=print) -> Vulca
         warnings.append(f"{sig['clipped_samples']} clipped samples in the original recording (can't be repaired)")
 
     dst = out_dir / f"{clip.clip_id}_9x16.mp4"
-    _encode(src, dst, vgraph, achain, rate, vc)
+    _encode(src, dst, vgraph, achain, rate, vc, info["duration_s"])
     qc, errors, qwarn = Q.check(dst, expected_duration=info["duration_s"], rate=rate, cfg=vc)
 
     # AAC encoding can push true peak slightly above the limit; retry once with the overshoot taken off.
@@ -106,7 +106,7 @@ def process_clip(job: Job, clip, out_dir: Path, cfg: Config, log=print) -> Vulca
         achain = A.normalise_chain(pre, after_pre, retry_cfg)
         log(f"    true peak {qc['loudness']['true_peak_db']} dBTP after AAC encode; re-encoding with "
             f"limit {retry_cfg.true_peak_db} dBTP")
-        _encode(src, dst, vgraph, achain, rate, vc)
+        _encode(src, dst, vgraph, achain, rate, vc, info["duration_s"])
         qc, errors, qwarn = Q.check(dst, expected_duration=info["duration_s"], rate=rate, cfg=vc)
         a_why.append(f"limit tightened to {retry_cfg.true_peak_db} dBTP to absorb AAC encoder overshoot")
     if errors:
@@ -118,6 +118,7 @@ def process_clip(job: Job, clip, out_dir: Path, cfg: Config, log=print) -> Vulca
         audio={"before": {"lufs": before["i"], "true_peak_db": before["tp"], "lra": before["lra"], **sig},
                "after": qc["loudness"], "filter_chain": achain, "decisions": a_why},
         video={"source": {"width": w, "height": h, "fps": info["fps"], "vfr": info["vfr"],
+                          "hdr": bool(to_sdr),
                           "luma_mean": round(pic["luma_mean"], 1)},
                "framing": framing, "exposure_filter": eq, "look": vc.look, "fps_out": f"{rate.numerator}/{rate.denominator}",
                "filter_graph": vgraph, "decisions": v_why},

@@ -8,12 +8,30 @@
 import Cocoa
 import WebKit
 
-let port = 8760
+let port = Int(ProcessInfo.processInfo.environment["PANTHEON_APP_PORT"] ?? "") ?? 8760      // another port: tests only
 let appURL = URL(string: "http://127.0.0.1:\(port)/")!
 
-final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate, NSWindowDelegate {
+/// The page fills the whole window, title bar included, so WebKit gets every click up there. The page reports a press on
+/// its header (see dragScript) and the window is then moved with the real mouse event remembered here.
+final class PageView: WKWebView {
+    var lastDown: NSEvent?
+    override func mouseDown(with event: NSEvent) { lastDown = event; super.mouseDown(with: event) }
+}
+
+let dragScript = """
+document.documentElement.classList.add('macapp');
+document.addEventListener('mousedown', e => {
+  if (e.button !== 0 || !(e.target instanceof Element)) return;
+  if (e.target.closest('button,a,input,select,textarea,label,summary,video')) return;
+  if (!(e.clientY < 28 || e.target.closest('header') || document.body.hasAttribute('data-drag'))) return;
+  e.preventDefault();
+  window.webkit.messageHandlers.titlebar.postMessage(e.detail >= 2 ? 'zoom' : 'drag');
+}, true);
+"""
+
+final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate, NSWindowDelegate, WKScriptMessageHandler {
     var window: NSWindow!
-    var web: WKWebView!
+    var web: PageView!
     var server: Process?
     var logHandle: FileHandle?
     var quitting = false
@@ -21,6 +39,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     // MARK: paths
     let res = Bundle.main.resourceURL!
     lazy var support: URL = {
+        if let t = ProcessInfo.processInfo.environment["PANTHEON_APP_HOME"] { return URL(fileURLWithPath: t) }    // tests only
         let u = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("Pantheon", isDirectory: true)
         try? FileManager.default.createDirectory(at: u.appendingPathComponent("logs"), withIntermediateDirectories: true)
@@ -126,7 +145,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         cfg.preferences.isElementFullscreenEnabled = true
         cfg.mediaTypesRequiringUserActionForPlayback = []
         cfg.websiteDataStore = .default()
-        web = WKWebView(frame: .zero, configuration: cfg)
+        cfg.userContentController.addUserScript(WKUserScript(source: dragScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        cfg.userContentController.add(self, name: "titlebar")
+        web = PageView(frame: .zero, configuration: cfg)
         web.navigationDelegate = self
         web.uiDelegate = self
         web.setValue(false, forKey: "drawsBackground")          // no white flash: the page paints its own dark background
@@ -146,10 +167,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         NSApp.activate(ignoringOtherApps: true)
     }
 
+    /// Pressing the header moves the window; double-clicking it does what System Settings says (zoom or minimise).
+    func userContentController(_ c: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard message.name == "titlebar", let what = message.body as? String else { return }
+        if what == "zoom" {
+            switch UserDefaults.standard.string(forKey: "AppleActionOnDoubleClick") {
+            case "Minimize": window.performMiniaturize(nil)
+            case "None": break
+            default: window.performZoom(nil)
+            }
+        } else if let down = web.lastDown, NSEvent.pressedMouseButtons & 1 == 1 {
+            window.performDrag(with: down)
+        }
+    }
+
     func showSplash(_ text: String, detail: String = "") {
         let logo = (try? Data(contentsOf: res.appendingPathComponent("AppIcon.png")))?.base64EncodedString() ?? ""
         let html = """
-        <html><body style="margin:0;height:100vh;display:grid;place-items:center;background:radial-gradient(900px 500px at 70% -10%,rgba(122,84,255,.2),transparent 60%),#0c0a1d;
+        <html><body data-drag style="margin:0;height:100vh;display:grid;place-items:center;background:radial-gradient(900px 500px at 70% -10%,rgba(122,84,255,.2),transparent 60%),#0c0a1d;
         color:#eeebf8;font:15px -apple-system,sans-serif;-webkit-user-select:none"><div style="text-align:center">
         <img src="data:image/png;base64,\(logo)" style="width:120px;height:120px;border-radius:26px;box-shadow:0 20px 60px -10px rgba(242,195,92,.35)">
         <div style="font:600 30px 'Iowan Old Style',Palatino,Georgia,serif;letter-spacing:9px;margin:20px 0 8px;color:#f2c35c">PANTHEON</div>

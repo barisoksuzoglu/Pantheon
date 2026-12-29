@@ -35,6 +35,7 @@
 
   /* header */
   header{position:sticky;top:0;z-index:20;background:rgba(12,10,29,.72);backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid var(--line)}
+  .macapp header{padding-top:20px;user-select:none;-webkit-user-select:none;cursor:default}      /* room for the window buttons, and to grab the window */
   .bar{display:flex;align-items:center;gap:18px;padding:12px 26px;max-width:1440px;margin:0 auto}
   .brand{display:flex;align-items:center;gap:11px;text-decoration:none;color:inherit}
   .brand svg{width:34px;height:34px;filter:drop-shadow(0 4px 12px var(--goldglow))}
@@ -151,7 +152,8 @@
 
   /* other tabs */
   iframe{width:100%;height:calc(100vh - 61px);border:0;display:block;background:var(--bg)}
-  .full{padding:0;max-width:none;animation:none} #review iframe{height:calc(100vh - 118px)}
+  .macapp iframe{height:calc(100vh - 81px)}
+  .full{padding:0;max-width:none;animation:none} #review iframe{height:calc(100vh - 118px)} .macapp #review iframe{height:calc(100vh - 138px)}
   .md{max-width:920px;margin:0 auto} .md h2{font-size:24px} .md h3{margin:22px 0 8px;font-family:var(--serif);font-size:17px}
   .md table{border-collapse:collapse;width:100%;font-size:12.5px;margin:10px 0;background:var(--glass);border-radius:12px;overflow:hidden}
   .md td,.md th{border-top:1px solid var(--line);padding:7px 10px;text-align:left} .md th{color:var(--muted);font-weight:600;border-top:0}
@@ -280,8 +282,8 @@
     <section class="card">
       <h2>New recording</h2>
       <div class="drop" id="drop"><div class="ic"><svg width="24" height="24"><use href="#i-up"/></svg></div>
-        <b>Drop your video here</b><span>or click to choose · mp4, mov, m4v, mkv, webm</span></div>
-      <input type="file" id="pick" accept="video/*" hidden>
+        <b>Drop your videos here</b><span>one or several, or click to choose · mp4, mov, m4v, mkv, webm</span></div>
+      <input type="file" id="pick" accept="video/*" multiple hidden>
       <div id="chosen"></div>
       <details class="local" id="localBox"><summary>Use a file already on this Mac</summary>
         <div class="row"><input type="text" id="path" placeholder="/Users/you/Movies/take.mov"></div>
@@ -299,7 +301,6 @@
         <button class="primary" id="start" disabled>Start</button>
         <span class="small" id="msg"></span>
       </div>
-      <div class="progress" id="prog" hidden><i></i></div>
     </section>
 
     <section class="card">
@@ -348,7 +349,7 @@ const svg = (id, size = 19) => { const s = document.createElementNS("http://www.
 const STAGE_AGENT = { ingest: "Upload", orion: "ORION", clips: "Clips", vulcan: "VULCAN", merlin: "MERLIN", approval: "Approval", publish: "Publish", report: "Report" };
 const PLAT_AGENT = { instagram: "athena", youtube: "apollo", tiktok: "zeus" };
 const LAST_STATE = {};
-let H = null, ACC = {}, file = null, fileDur = null, tab = "home", openJob = null, sel = loadSel();
+let H = null, ACC = {}, files = [], busy = false, tab = "home", openJob = null, sel = loadSel();
 
 function loadSel() { try { return JSON.parse(localStorage.getItem("pantheon.agents")) || null; } catch { return null; } }
 function defaultSel() { return { orion: true, vulcan: true, merlin: true, athena: true, apollo: true, zeus: true }; }
@@ -404,18 +405,24 @@ function flowSteps(s, ranges) {
 }
 function refreshForm() {
   renderAgents($("#agents"), sel, () => { save(); refreshForm(); });
-  $("#rangesBox").hidden = sel.orion;
+  const many = files.length > 1;                  // time ranges belong to one video
+  $("#rangesBox").hidden = sel.orion || many;
   let ranges = [], err = null;
-  if (!sel.orion) { try { ranges = parseRanges($("#ranges").value); if (fileDur) for (const [s, e] of ranges) { if (e > fileDur + .5) err = "A range goes past the end of the video."; if (e - s > H.max_manual_clip_s) err = "A range is longer than 3 minutes."; } } catch (e) { err = e.message; } }
+  const dur = files.length === 1 ? files[0].dur : null;
+  if (!sel.orion && !many) { try { ranges = parseRanges($("#ranges").value); for (const [s, e] of ranges) { if (dur && e > dur + .5) err = "A range goes past the end of the video."; if (e - s > H.max_manual_clip_s) err = "A range is longer than 3 minutes."; } } catch (e) { err = e.message; } }
   const steps = flowSteps(sel, ranges);
   $("#flow").replaceChildren(...steps.flatMap(([t, c], i) => [i ? el("span", { className: "arrow", textContent: "→" }) : null, el("span", { className: "step " + c, textContent: t })]).filter(Boolean));
   const notes = [];
-  const tooLong = !sel.orion && fileDur && !ranges.length && fileDur > H.max_manual_clip_s;
-  if (tooLong) notes.push(["err", `This video is ${fmtDur(fileDur)}: with ORION off, give your own time ranges.`]);
+  const long = !sel.orion && !ranges.length ? files.filter(x => x.dur > H.max_manual_clip_s) : [];
+  if (long.length) notes.push(["err", many ? `${long.map(x => x.f.name).join(", ")}: longer than 3 minutes. Switch ORION on, or add it on its own with time ranges.` : `This video is ${fmtDur(dur)}: with ORION off, give your own time ranges.`]);
+  const need = files.reduce((n, x) => n + x.f.size, 0);
+  if (need && need + 1e9 > H.disk.free) notes.push(["err", `${many ? "These videos need" : "This video needs"} ${(need / 1e9).toFixed(1)} GB plus 1 GB of working room, but only ${(H.disk.free / 1e9).toFixed(1)} GB is free. ${many ? "Add fewer at once, or use" : "Use"} “a file already on this Mac” with Move.`]);
+  if (many) notes.push(["muted", `${files.length} videos, same agents for all. ${H.parallel} are processed at a time, the rest wait their turn.`]);
   if (err) notes.push(["err", err]);
   if (sel.merlin && !pubs().length) notes.push(["warn", "No platform chosen: MERLIN is skipped."]);
   $("#notes").replaceChildren(...notes.map(([c, t]) => el("div", { className: c, textContent: t })));
-  $("#start").disabled = !(file || $("#path").value.trim()) || !!err || tooLong;
+  $("#start").disabled = busy || !(files.length || $("#path").value.trim()) || !!err || !!long.length;
+  $("#start").textContent = many ? `Start all ${files.length}` : "Start";
   return { ranges, err };
 }
 
@@ -430,53 +437,84 @@ function notVideo(files, uris) {
     ? `<span class="err">That's ${fromWeb ? "Google Photos' preview picture" : "a picture"}${f ? ` (${escH(f.name)})` : ""}, not the video. Download it first (Google Photos → ⋮ → <b>Download</b>, or <b>Shift+D</b>), then drop the downloaded file.</span>`
     : `<span class="err">${f ? escH(f.name) + " is" : "That is"} not a video.</span>`;
 }
-function takeFiles(files, uris) {
-  const f = [...files].find(isVideo);
-  if (f) choose(f); else notVideo(files, uris);
+function takeFiles(list, uris) {
+  const all = [...list], vids = all.filter(isVideo);
+  if (!vids.length) return notVideo(all, uris);
+  $("#msg").textContent = "";
+  for (const f of vids) addFile(f);
+  if (vids.length < all.length) toast(`${all.length - vids.length} of the ${all.length} files ${all.length - vids.length > 1 ? "aren't videos and were" : "isn't a video and was"} left out`, "err");
 }
-function choose(f) {
-  file = f; fileDur = null; $("#path").value = ""; $("#msg").textContent = "";
+function addFile(f) {
+  if (files.some(x => x.f.name === f.name && x.f.size === f.size && x.f.lastModified === f.lastModified)) return;
+  $("#path").value = "";
+  const it = { f, dur: null, state: "ready", note: "" };
   const v = el("video", { muted: true, preload: "metadata", src: URL.createObjectURL(f) });
-  v.addEventListener("loadedmetadata", () => { fileDur = v.duration; info.textContent = `${(f.size / 1e9).toFixed(2)} GB · ${fmtDur(fileDur)}`; refreshForm(); });
-  const info = el("span", { className: "small muted", textContent: `${(f.size / 1e9).toFixed(2)} GB` });
-  $("#chosen").replaceChildren(el("div", { className: "file" }, v, el("div", {}, el("b", { textContent: f.name }), el("br"), info),
-    el("span", { className: "sp" }), el("button", { className: "ghost", textContent: "✕", title: "Remove", onclick: () => { file = null; fileDur = null; $("#chosen").replaceChildren(); refreshForm(); } })));
-  if (H && f.size + 1e9 > H.disk.free) $("#msg").innerHTML = `<span class="err">Only ${(H.disk.free / 1e9).toFixed(1)} GB free: use “a file already on this Mac” with Move.</span>`;
-  refreshForm();
+  v.addEventListener("loadedmetadata", () => { it.dur = v.duration; it.show(); refreshForm(); });
+  const info = el("span", { className: "small muted" }), bar = el("i"), prog = el("div", { className: "progress", hidden: true }, bar);
+  const x = el("button", { className: "ghost", textContent: "✕", title: "Remove", onclick: () => { it.drop(); refreshForm(); } });
+  it.row = el("div", { className: "file" }, v, el("div", { style: "min-width:0;flex:1" }, el("b", { textContent: f.name }), el("br"), info, prog), x);
+  it.show = pct => {
+    info.className = "small " + (it.state === "failed" ? "err" : "muted");
+    info.textContent = it.note || `${(f.size / 1e9).toFixed(2)} GB${it.dur ? ` · ${fmtDur(it.dur)}` : ""}`;
+    x.hidden = it.state === "sending"; prog.hidden = it.state !== "sending"; bar.style.width = (pct || 0) + "%";
+  };
+  it.drop = () => { files = files.filter(y => y !== it); URL.revokeObjectURL(v.src); it.row.remove(); };
+  files.push(it); $("#chosen").append(it.row); it.show(); refreshForm();
+}
+function sendFile(it, opts) {
+  return new Promise((res, rej) => {
+    const x = new XMLHttpRequest(); x.open("POST", "/api/upload");
+    x.setRequestHeader("X-Filename", encodeURIComponent(it.f.name));
+    x.setRequestHeader("X-Options", encodeURIComponent(JSON.stringify(opts)));
+    x.upload.onprogress = e => { if (!e.lengthComputable) return; const p = 100 * e.loaded / e.total;
+      it.note = e.loaded === e.total ? "Checking the video…" : `Uploading ${Math.round(p)}%…`; it.show(p); };
+    x.onload = () => { try { res(JSON.parse(x.responseText)); } catch { rej(new Error("server error")); } };
+    x.onerror = () => rej(new Error("upload failed")); x.send(it.f);
+  });
 }
 $("#drop").onclick = () => $("#pick").click();
-$("#pick").onchange = e => e.target.files.length && takeFiles(e.target.files, "");
+$("#pick").onchange = e => { if (e.target.files.length) takeFiles(e.target.files, ""); e.target.value = ""; };
 $("#drop").ondragover = e => { e.preventDefault(); $("#drop").classList.add("over"); };
 $("#drop").ondragleave = () => $("#drop").classList.remove("over");
 $("#drop").ondrop = e => { e.preventDefault(); $("#drop").classList.remove("over"); const dt = e.dataTransfer; takeFiles(dt.files, dt.getData("text/uri-list") || dt.getData("text/plain")); };
-$("#path").oninput = () => { if ($("#path").value.trim()) { file = null; fileDur = null; $("#chosen").replaceChildren(); } refreshForm(); };
+$("#path").oninput = () => { if ($("#path").value.trim() && !busy) [...files].forEach(x => x.drop()); refreshForm(); };
 $("#ranges").oninput = refreshForm;
+// A video dropped next to the box still counts, and never makes the window open the file instead of Pantheon.
+document.addEventListener("dragover", e => { if (e.dataTransfer?.types.includes("Files")) e.preventDefault(); });
+document.addEventListener("drop", e => { if (e.defaultPrevented || !e.dataTransfer?.files.length) return; e.preventDefault(); if (tab === "home") takeFiles(e.dataTransfer.files, ""); });
 
 $("#start").onclick = async () => {
   const { ranges } = refreshForm();
   const opts = optionsFrom(sel, ranges);
-  $("#start").disabled = true; $("#msg").className = "small"; $("#msg").textContent = "Starting…";
+  busy = true; refreshForm(); $("#msg").className = "small"; $("#msg").textContent = "Starting…";
+  let ok = 0, bad = 0, last = null;
   try {
-    let r;
-    if (file) {
-      $("#prog").hidden = false;
-      r = await new Promise((res, rej) => {
-        const x = new XMLHttpRequest(); x.open("POST", "/api/upload");
-        x.setRequestHeader("X-Filename", encodeURIComponent(file.name));
-        x.setRequestHeader("X-Options", encodeURIComponent(JSON.stringify(opts)));
-        x.upload.onprogress = e => { if (e.lengthComputable) { $("#prog i").style.width = (100 * e.loaded / e.total) + "%"; $("#msg").textContent = `Uploading ${Math.round(100 * e.loaded / e.total)}%…`; if (e.loaded === e.total) $("#msg").textContent = "Checking the video…"; } };
-        x.onload = () => { try { res(JSON.parse(x.responseText)); } catch { rej(new Error("server error")); } };
-        x.onerror = () => rej(new Error("upload failed")); x.send(file);
-      });
+    if (files.length) {
+      files.forEach(x => { if (x.state === "failed") { x.state = "ready"; x.note = ""; x.show(); } });
+      // One upload after the other; each recording starts as soon as it has arrived, and videos added meanwhile join in.
+      for (let it; (it = files.find(x => x.state === "ready"));) {
+        $("#msg").textContent = `Adding ${it.f.name}…`;
+        it.state = "sending"; it.show();
+        try {
+          const r = await sendFile(it, opts); if (!r.ok) throw new Error(r.error);
+          it.drop(); ok++; last = r;
+          if (r.reused) toast(`${it.f.name} was already in Pantheon: your agent choices were applied to it`, "ok");
+          await load();
+        } catch (e) { it.state = "failed"; it.note = e.message; it.show(); bad++; }
+      }
     } else {
-      r = await api("/api/ingest-path", { method: "POST", headers: { "Content-Type": "application/json" },
+      last = await api("/api/ingest-path", { method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ path: $("#path").value, move: $("#move").checked, options: opts }) });
+      if (!last.ok) throw new Error(last.error);
+      ok = 1; $("#path").value = "";
     }
-    if (!r.ok) throw new Error(r.error);
-    $("#msg").textContent = r.reused ? r.message : "Started ✓"; file = null; $("#chosen").replaceChildren(); $("#path").value = "";
-    openJob = r.job_id; await load();
+    if (ok === 1 && !bad) openJob = last.job_id;
+    $("#msg").className = bad ? "small err" : "small";
+    $("#msg").textContent = bad ? `${ok ? `${ok} started, ` : ""}${bad} couldn't be added: see above`
+      : ok > 1 ? `${ok} recordings started ✓ · ${H.parallel} at a time` : last?.reused ? last.message : "Started ✓";
+    await load();
   } catch (e) { $("#msg").className = "small err"; $("#msg").textContent = e.message; }
-  finally { $("#prog").hidden = true; $("#prog i").style.width = 0; refreshForm(); }
+  finally { busy = false; refreshForm(); }
 };
 
 function railFor(j) {

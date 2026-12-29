@@ -82,7 +82,8 @@ published SHA-256. **It can't be run or tested on a Mac.**
 .venv/bin/pantheon                      # opens http://127.0.0.1:8760
 ```
 
-- **New recording**: drop the long video (or give the path of a file already on this Mac, optionally *moved*
+- **New recording**: drop one or several videos (they share the agent choices; `app.parallel_recordings` of them,
+  2 by default, are processed at the same time and the rest queue), or one long video (or give the path of a file already on this Mac, optionally *moved*
   instead of copied to save disk space), switch agents on or off, and press Start. The screen explains what will
   happen with your choice and blocks impossible ones (e.g. publishing without MERLIN, a 30-minute video with
   ORION off and no time ranges). Your agent choice is remembered.
@@ -194,8 +195,8 @@ Or env vars: `PANTHEON_DATA_DIR`, `PANTHEON_USE_LLM=auto|always|never` (the old 
   gets none, because any reduction would remove guitar rather than noise.
 - Colour: exposure is only corrected when clearly off; on top of that every clip gets the chosen colour grade
   (`look`: `warm_stage` by default, or `clean_pop`, `moody`, `none`). `looks_preview.png` compares them.
-- HDR video (iPhone HLG/Dolby Vision) is refused with instructions to re-export as SDR: this ffmpeg build has no
-  HDR→SDR tone-mapping (no zimg/libplacebo), and guessing would ship wrong colours.
+- HDR video (iPhone HLG/Dolby Vision, HDR10) is converted to standard colour (SDR) first (`pantheon/hdr.py`), with a
+  curve tuned to match Apple's own converter. Dolby Vision's per-scene data isn't used, only its HLG picture.
 - Framing for non-9:16 sources is a fixed crop placed where the hands and guitar move. If no crop keeps ≥80% of
   that movement, the full frame goes on a blurred 9:16 fill instead and the clip is flagged for your eye.
   Landscape guitar shots usually end up as "fit", because the neck spans the width of the frame.

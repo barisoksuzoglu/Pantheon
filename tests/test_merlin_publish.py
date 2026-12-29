@@ -918,5 +918,19 @@ def linux_systemd_timer_and_crontab_fallback_with_faked_platform():
     assert not scheduler.installed()
 
 
+@test
+def youtube_z_dates_are_read_and_one_broken_entry_never_blocks_the_others():
+    ids = fresh_calendar([("youtube", "approved", 60), ("instagram", "approved", -1), ("instagram", "approved", -1)])
+    with cal_mod.open_calendar(cfg.calendar_path) as cal:
+        yt, broken, _ = cal["entries"]
+        yt.update(status="scheduled", scheduled_by="platform", platform_post_id="yt1",
+                  scheduled_for=(NOW - timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M:%SZ"))      # as YouTube writes it
+        broken["planned_at"] = "not a date"
+    assert stage.plan_action(E(ids[0]), NOW, cfg, scheduler_installed=True) == "poll"
+    r = stage.process(cfg, now=NOW, scheduler_installed=True, log=q)
+    assert E(ids[2])["status"] == "published", "the healthy post still goes out"
+    assert E(ids[1])["status"] == "approved" and r["counts"]["error"] == 1, r
+
+
 print(f"\nall {len(PASSED)} tests passed")
 shutil.rmtree(TMP, ignore_errors=True)

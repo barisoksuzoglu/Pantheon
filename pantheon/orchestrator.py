@@ -6,6 +6,8 @@ a recorded reason; the final report is (re)written whenever a run stops, so ther
 from __future__ import annotations
 
 import importlib
+import threading
+from contextlib import nullcontext
 
 from . import clips as clips_stage
 from . import passthrough, report
@@ -15,6 +17,10 @@ from .merlin import approval as approval_stage
 from .merlin import stage as merlin_stage
 from .orion import stage as orion_stage
 from .vulcan import stage as vulcan_stage
+
+# Several recordings can be processed at once, but only one talks to the platforms at a time: sign-in tokens are
+# refreshed there, and a platform may refuse two uploads from one account in parallel.
+_PUBLISH_LOCK = threading.Lock()
 
 RUNNERS = {
     "orion": orion_stage.run,
@@ -142,7 +148,8 @@ def run(job: Job, cfg: Config, *, until: str | None = None, force: list[str] | N
                             log(f"[approval] {n} post(s) approved because you approved their clips")
                     job.start(name)
                     try:
-                        outputs = fn(job, cfg, log=log)
+                        with _PUBLISH_LOCK if name == "publish" else nullcontext():
+                            outputs = fn(job, cfg, log=log)
                     except approval_stage.Waiting as w:
                         job.wait(name, str(w))
                         log(f"[{name}] waiting: {w}")

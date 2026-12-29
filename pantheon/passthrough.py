@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import shutil
 
-from . import media
+from . import hdr, media
 from .config import Config
 from .jobs import Job, job_options, write_json
 from .models import ClipFeatures, OrionClip, OrionOutput, VulcanClip, VulcanOutput
@@ -75,10 +75,11 @@ def vulcan(job: Job, cfg: Config, log=print) -> dict:
     for c in orion_out.clips:
         dst = out / "clips" / f"{c.clip_id}.mp4"
         try:
+            to_sdr = hdr.sdr_filter(media.video_info(media.probe(job.root / c.file)))   # HDR: 8-bit mp4 needs SDR
             # Same picture and sound; only the container/codec settings the platforms require.
             media.run([media._require("ffmpeg"), "-y", "-v", "error", "-i", str(job.root / c.file),
                        "-map", "0:v:0", "-map", "0:a:0",
-                       "-vf", "scale='if(gt(max(iw,ih),1920),trunc(iw*1920/max(iw,ih)/2)*2,iw)':"
+                       "-vf", (f"{to_sdr}," if to_sdr else "") + "scale='if(gt(max(iw,ih),1920),trunc(iw*1920/max(iw,ih)/2)*2,iw)':"
                               "'if(gt(max(iw,ih),1920),trunc(ih*1920/max(iw,ih)/2)*2,ih)',format=yuv420p",
                        "-c:v", "libx264", "-profile:v", "high", "-crf", "17", "-preset", "medium",
                        "-c:a", "aac", "-b:a", "256k", "-ar", "48000", "-ac", "2",

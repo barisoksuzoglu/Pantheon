@@ -13,8 +13,6 @@ import numpy as np
 
 from ..media import read_gray_frames
 
-HDR_TRANSFERS = {"arib-std-b67", "smpte2084"}
-
 # Colour grades (a creative look, applied after any exposure fix). Picked by comparing all four on a real clip.
 LOOKS = {
     "none": (None, "no colour grade"),
@@ -47,13 +45,13 @@ def _even(x: float) -> int:
     return int(round(x / 2)) * 2
 
 
-def analyse_picture(src: Path, w: int, h: int, fps: float = 4.0) -> dict:
+def analyse_picture(src: Path, w: int, h: int, fps: float = 4.0, to_sdr: str | None = None) -> dict:
     """Low-res pass: motion map (for framing) and luma stats (for exposure)."""
     aw = 192
     ah = max(2, _even(aw * h / w))
     prev, motion = None, np.zeros((ah, aw), np.float64)
     lumas = []
-    for _, g in read_gray_frames(src, fps, aw, ah):
+    for _, g in read_gray_frames(src, fps, aw, ah, pre=to_sdr):
         g = g.astype(np.float32)
         lumas.append(g[::4, ::4].ravel())
         if prev is not None:
@@ -131,18 +129,19 @@ def output_rate(src_fps: float, cfg) -> Fraction:
     return Fraction(30000, 1001) if abs(src_fps - 29.97) < 0.05 else Fraction(30)
 
 
-def filter_graph(framing: dict, eq: str | None, rate: Fraction, cfg) -> str:
+def filter_graph(framing: dict, eq: str | None, rate: Fraction, cfg, to_sdr: str | None = None) -> str:
     """Video part of a -filter_complex graph, input [0:v], output [v].
 
-    Order: framing → scale to 1080×1920 → exposure fix → colour grade (on the final frame, so the vignette sits
+    Order: HDR → SDR (only for HDR sources) → framing → scale to 1080×1920 → exposure fix → colour grade (on the final frame, so the vignette sits
     on the 9:16 picture) → constant frame rate.
     """
     W, H = cfg.width, cfg.height
     grade, _ = look_filter(cfg.look)
     tail = ((f",{eq}" if eq else "") + (f",{grade}" if grade else "")
             + f",fps={rate.numerator}/{rate.denominator},format=yuv420p,setsar=1[v]")
+    head = f"{to_sdr}," if to_sdr else ""
     if framing["mode"] == "fit":
-        return (f"[0:v]split[bgsrc][fgsrc];"
+        return (f"[0:v]{head}split[bgsrc][fgsrc];"
                 f"[bgsrc]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},boxblur=40:4,"
                 f"eq=brightness=-0.06[bg];"
                 f"[fgsrc]scale={W}:-2:flags=lanczos[fg];"
@@ -151,4 +150,4 @@ def filter_graph(framing: dict, eq: str | None, rate: Fraction, cfg) -> str:
     if framing["mode"] == "crop":
         c = framing["crop"]
         pre = f"crop={c['w']}:{c['h']}:{c['x']}:{c['y']},"
-    return f"[0:v]{pre}scale={W}:{H}:flags=lanczos" + tail
+    return f"[0:v]{head}{pre}scale={W}:{H}:flags=lanczos" + tail

@@ -83,11 +83,13 @@ def extract_audio_wav(src: Path, dst: Path, sr: int, mono: bool = True) -> None:
     run(cmd)
 
 
-def read_gray_frames(src: Path, fps: float, width: int, height: int):
-    """Yield (index, HxW uint8 gray frame) decoded by ffmpeg (handles rotation, HEVC, VFR)."""
+def read_gray_frames(src: Path, fps: float, width: int, height: int, pre: str | None = None):
+    """Yield (index, HxW uint8 gray frame) decoded by ffmpeg (handles rotation, HEVC, VFR).
+
+    pre: filters applied first, e.g. hdr.sdr_filter() so brightness is measured on the SDR picture."""
     import numpy as np
     cmd = [_require("ffmpeg"), "-v", "error", "-i", str(src), "-map", "0:v:0",
-           "-vf", f"fps={fps},scale={width}:{height},format=gray", "-f", "rawvideo", "-"]
+           "-vf", f"fps={fps}," + (f"{pre}," if pre else "") + f"scale={width}:{height},format=gray", "-f", "rawvideo", "-"]
     proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     frame_bytes = width * height
     i = 0

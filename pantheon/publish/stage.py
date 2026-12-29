@@ -59,7 +59,7 @@ def _iso(dt: datetime) -> str:
 def _parse(s: str | None) -> datetime | None:
     if not s:
         return None
-    dt = datetime.fromisoformat(s)
+    dt = datetime.fromisoformat(s.replace("Z", "+00:00"))     # YouTube answers "…Z"; Python 3.10 can't read that
     return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
 
 
@@ -421,7 +421,12 @@ def process(cfg: Config, *, job_id: str | None = None, ids: list[str] | None = N
     summary: Counter = Counter()
     events: list[dict] = []
     for e in cands:
-        action = plan_action(e, now, cfg, scheduler_installed=installed)
+        try:
+            action = plan_action(e, now, cfg, scheduler_installed=installed)
+        except Exception as ex:  # noqa: BLE001  (one unreadable entry must never block every other post)
+            summary["error"] += 1
+            log(f"  ! {e['id']}: can't decide what to do: {type(ex).__name__}: {safe_error(ex)}")
+            continue
         if not action:
             continue
         try:
