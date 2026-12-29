@@ -1,0 +1,927 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pantheon</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%2321184a%27/%3E%3Cg%20fill%3D%27%23f2c35c%27%3E%3Cpath%20d%3D%27M32%206%206%2021h52z%27/%3E%3Crect%20x%3D%279%27%20y%3D%2723.5%27%20width%3D%2746%27%20height%3D%274.5%27/%3E%3Crect%20x%3D%2712.5%27%20y%3D%2731%27%20width%3D%274.6%27%20height%3D%2719%27/%3E%3Crect%20x%3D%2719.7%27%20y%3D%2731%27%20width%3D%274%27%20height%3D%2719%27/%3E%3Crect%20x%3D%2726.9%27%20y%3D%2731%27%20width%3D%273.4%27%20height%3D%2719%27/%3E%3Crect%20x%3D%2733.95%27%20y%3D%2731%27%20width%3D%272.9%27%20height%3D%2719%27/%3E%3Crect%20x%3D%2741.1%27%20y%3D%2731%27%20width%3D%272.4%27%20height%3D%2719%27/%3E%3Crect%20x%3D%2748.25%27%20y%3D%2731%27%20width%3D%271.9%27%20height%3D%2719%27/%3E%3Crect%20x%3D%279%27%20y%3D%2752%27%20width%3D%2746%27%20height%3D%273.6%27/%3E%3Crect%20x%3D%275%27%20y%3D%2757.2%27%20width%3D%2754%27%20height%3D%273.6%27/%3E%3C/g%3E%3Ccircle%20cx%3D%2732%27%20cy%3D%2715.5%27%20r%3D%273.4%27%20fill%3D%27%2321184a%27/%3E%3C/svg%3E">
+<style>
+  :root{
+    --bg:#0c0a1d; --bg2:#141033; --glass:rgba(255,255,255,.035); --glass2:rgba(255,255,255,.06);
+    --line:rgba(255,255,255,.08); --line2:rgba(255,255,255,.14);
+    --text:#eeebf8; --muted:#9b95bd; --dim:#6f6993;
+    --gold:#f2c35c; --gold2:#d9962f; --goldglow:rgba(242,195,92,.28);
+    --ok:#5fd39a; --bad:#ff7a70; --r:16px;
+    --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;
+  }
+  *{box-sizing:border-box} [hidden]{display:none!important}
+  html{background:var(--bg)}
+  body{margin:0;min-height:100vh;color:var(--text);font:14px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif}
+  body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+       background:radial-gradient(1200px 600px at 75% -10%,rgba(122,84,255,.18),transparent 60%),
+                  radial-gradient(900px 500px at -10% 10%,rgba(242,195,92,.08),transparent 60%),
+                  linear-gradient(180deg,var(--bg2),var(--bg) 480px)}
+  button,input,textarea{font:inherit;color:inherit}
+  button{background:var(--glass2);border:1px solid var(--line);border-radius:10px;padding:7px 13px;cursor:pointer;transition:.15s;white-space:nowrap}
+  button:hover:not(:disabled){border-color:var(--line2);background:rgba(255,255,255,.09)}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  button.primary{background:linear-gradient(180deg,var(--gold),var(--gold2));color:#1d1405;border:0;font-weight:700;box-shadow:0 6px 20px -8px var(--goldglow)}
+  button.primary:hover:not(:disabled){filter:brightness(1.06);box-shadow:0 8px 26px -6px var(--goldglow)}
+  button.ghost{background:transparent;border-color:transparent;color:var(--muted)} button.ghost:hover:not(:disabled){color:var(--text);background:var(--glass2)}
+  button.danger{color:#ffb3ad} button.danger:hover:not(:disabled){border-color:rgba(255,122,112,.5);background:rgba(255,122,112,.08)}
+  a{color:var(--gold)}
+  .muted{color:var(--muted)} .small{font-size:12px} .sp{flex:1} .warn{color:#ffd48a} .err{color:#ffb3ad}
+  code{background:rgba(255,255,255,.08);padding:1px 6px;border-radius:5px;font-size:.92em}
+
+  /* header */
+  header{position:sticky;top:0;z-index:20;background:rgba(12,10,29,.72);backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid var(--line)}
+  .bar{display:flex;align-items:center;gap:18px;padding:12px 26px;max-width:1440px;margin:0 auto}
+  .brand{display:flex;align-items:center;gap:11px;text-decoration:none;color:inherit}
+  .brand svg{width:34px;height:34px;filter:drop-shadow(0 4px 12px var(--goldglow))}
+  .brand b{font-family:var(--serif);font-weight:600;font-size:19px;letter-spacing:4px;background:linear-gradient(180deg,#fff3cf,var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .tabs{display:flex;gap:2px;padding:4px;background:var(--glass);border:1px solid var(--line);border-radius:13px}
+  .tabs button{border:0;background:transparent;border-radius:9px;padding:6px 14px;color:var(--muted);font-weight:600}
+  .tabs button:hover{color:var(--text);background:var(--glass2)}
+  .tabs button.on{color:#1d1405;background:linear-gradient(180deg,var(--gold),var(--gold2));box-shadow:0 4px 14px -6px var(--goldglow)}
+  .badge{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;margin-left:6px;border-radius:9px;background:var(--bad);color:#fff;font-size:11px;font-weight:800}
+  .tabs button.on .badge{background:#1d1405;color:var(--gold)}
+  .pill{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--muted);padding:5px 11px;border:1px solid var(--line);border-radius:99px;background:var(--glass)}
+  .pill.off{color:#ffd2ce;border-color:rgba(255,122,112,.5)} .pill.off i{background:var(--bad);box-shadow:0 0 0 3px rgba(255,122,112,.2)}
+  .pill.off span{display:inline!important}
+  .pill i{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px rgba(95,211,154,.15)}
+  .pill{white-space:nowrap}
+  @media(max-width:1020px){#mode span{display:none} #mode{padding:8px} .bar{gap:12px;padding:12px 16px} .brand b{display:none}}
+  @media(max-width:640px){.tabs button{padding:6px 9px} #disk .meter{display:none}}
+  .meter{width:64px;height:5px;background:rgba(255,255,255,.08);border-radius:9px;overflow:hidden} .meter i{display:block;height:100%;border-radius:9px}
+
+  main{padding:26px 26px 80px;max-width:1440px;margin:0 auto;animation:fade .25s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+  .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start}
+  @media(max-width:1050px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--glass);border:1px solid var(--line);border-radius:var(--r);padding:22px;box-shadow:0 20px 60px -30px rgba(0,0,0,.6)}
+  h2{margin:0 0 14px;font-family:var(--serif);font-weight:600;font-size:21px;letter-spacing:.3px}
+  h3{margin:0;font-size:14.5px;font-weight:650}
+  .label{font-size:11px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:var(--dim);margin:20px 0 10px}
+
+  /* new recording */
+  .drop{position:relative;border:1.5px dashed rgba(242,195,92,.35);border-radius:14px;padding:34px 20px;text-align:center;cursor:pointer;transition:.2s;
+        background:radial-gradient(400px 160px at 50% 0%,rgba(242,195,92,.10),transparent 70%),rgba(255,255,255,.015)}
+  .drop:hover,.drop.over{border-color:var(--gold);background:radial-gradient(400px 180px at 50% 0%,rgba(242,195,92,.18),transparent 70%),rgba(255,255,255,.03);transform:translateY(-1px)}
+  .drop .ic{width:46px;height:46px;margin:0 auto 10px;border-radius:13px;display:grid;place-items:center;background:linear-gradient(180deg,rgba(242,195,92,.25),rgba(242,195,92,.08));color:var(--gold)}
+  .drop b{font-size:16px;display:block} .drop span{font-size:12.5px;color:var(--muted)}
+  .file{display:flex;gap:12px;align-items:center;margin-top:12px;background:var(--glass2);border:1px solid var(--line);border-radius:12px;padding:9px 11px}
+  .file video{width:54px;height:54px;object-fit:cover;border-radius:9px;background:#000}
+  details.local{margin-top:12px} details.local summary{cursor:pointer;color:var(--muted);font-size:12.5px;list-style:none}
+  details.local summary::before{content:"＋ ";color:var(--gold)} details.local[open] summary::before{content:"－ "}
+  details.local summary:hover{color:var(--text)}
+  .local .row{display:flex;gap:10px;align-items:center;margin-top:8px}
+  input[type=text]{background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:10px;padding:9px 11px;width:100%;outline:none;transition:.15s}
+  input[type=text]:focus{border-color:rgba(242,195,92,.6);box-shadow:0 0 0 3px rgba(242,195,92,.12)}
+  label.chk{display:flex;gap:7px;align-items:center;font-size:12.5px;color:var(--muted);margin-top:8px;cursor:pointer}
+  input[type=checkbox]{accent-color:var(--gold)}
+
+  .agents{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  @media(max-width:620px){.agents{grid-template-columns:1fr 1fr}}
+  .agent{position:relative;display:flex;gap:10px;align-items:flex-start;background:rgba(255,255,255,.025);border:1px solid var(--line);border-radius:13px;padding:12px;cursor:pointer;user-select:none;transition:.18s}
+  .agent:hover{border-color:var(--line2);transform:translateY(-1px)}
+  .agent .gl{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:rgba(255,255,255,.06);color:var(--dim);transition:.18s}
+  .agent .gl svg{width:19px;height:19px}
+  .agent .nm{font-weight:800;letter-spacing:1.2px;font-size:12.5px} .agent .rl{font-size:12px;color:var(--muted);line-height:1.3;margin-top:1px}
+  .agent .acct{font-size:11px;margin-top:4px;color:var(--dim)} .agent .acct.ok{color:var(--ok)}
+  .agent.on{border-color:rgba(242,195,92,.55);background:linear-gradient(180deg,rgba(242,195,92,.10),rgba(242,195,92,.03))}
+  .agent.on .gl{background:linear-gradient(180deg,var(--gold),var(--gold2));color:#1d1405;box-shadow:0 6px 16px -6px var(--goldglow)}
+  .agent.off .nm,.agent.off .rl{color:var(--dim)} .agent.blocked{opacity:.35;cursor:not-allowed;transform:none}
+  .tog{position:absolute;top:12px;right:12px;width:26px;height:15px;border-radius:9px;background:rgba(255,255,255,.12);transition:.18s}
+  .tog::after{content:"";position:absolute;top:2px;left:2px;width:11px;height:11px;border-radius:50%;background:#cfcae6;transition:.18s}
+  .agent.on .tog{background:var(--gold)} .agent.on .tog::after{left:13px;background:#fff}
+
+  .flow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:16px;padding:12px;border-radius:12px;background:rgba(0,0,0,.2);border:1px solid var(--line)}
+  .step{font-size:12px;font-weight:650;padding:4px 10px;border-radius:99px;background:rgba(242,195,92,.12);color:#ffe2a3;border:1px solid rgba(242,195,92,.25)}
+  .step.you{background:rgba(95,211,154,.10);color:#a9f0cb;border-color:rgba(95,211,154,.3)}
+  .step.plain{background:rgba(255,255,255,.05);color:var(--muted);border-color:var(--line)}
+  .arrow{color:var(--dim);font-size:12px}
+  .notes{margin-top:8px;font-size:12.5px}
+  .startrow{display:flex;gap:12px;align-items:center;margin-top:16px} .startrow .primary{padding:10px 26px;font-size:14.5px}
+  .progress{height:6px;background:rgba(255,255,255,.07);border-radius:9px;overflow:hidden;margin-top:12px}
+  .progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold2),var(--gold));transition:width .2s}
+
+  /* recordings */
+  .job{background:rgba(255,255,255,.025);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px;transition:.18s}
+  .job:hover{border-color:var(--line2)}
+  .job.running{border-color:rgba(242,195,92,.5);box-shadow:0 0 0 1px rgba(242,195,92,.2),0 10px 40px -20px var(--goldglow)}
+  .jh{display:flex;gap:12px;align-items:center}
+  .jh .th{flex:none;width:40px;height:62px;border-radius:8px;background:linear-gradient(160deg,#2a2160,#120e2a);overflow:hidden;display:grid;place-items:center;color:var(--dim)}
+  .jh .th img{width:100%;height:100%;object-fit:cover}
+  .jh .st{font-size:12.5px;color:var(--muted);margin-top:2px}
+  .jh .st b{color:var(--gold);font-weight:650} .jh .st b.ok{color:var(--ok)} .jh .st b.bad{color:var(--bad)}
+  .rail{display:flex;align-items:center;margin:14px 2px 4px}
+  .node{position:relative;display:flex;flex-direction:column;align-items:center;flex:1;min-width:0}
+  .node .dot{width:12px;height:12px;border-radius:50%;background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.18);z-index:1}
+  .node .nl{font-size:10px;letter-spacing:.4px;color:var(--dim);margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  .node::before{content:"";position:absolute;top:5px;right:50%;width:100%;height:2px;background:rgba(255,255,255,.1)}
+  .node:first-child::before{display:none}
+  .node.done .dot{background:var(--ok);border-color:var(--ok)} .node.done::before{background:rgba(95,211,154,.5)} .node.done .nl{color:#a9f0cb}
+  .node.skipped .dot{background:transparent;border-style:dashed} .node.skipped .nl{text-decoration:line-through}
+  .node.waiting .dot{background:var(--gold);border-color:var(--gold);box-shadow:0 0 0 4px rgba(242,195,92,.18)} .node.waiting .nl{color:var(--gold);font-weight:700}
+  .node.running .dot{background:var(--gold);border-color:var(--gold);animation:pulse 1.2s infinite} .node.running .nl{color:var(--gold);font-weight:700}
+  .node.failed .dot{background:var(--bad);border-color:var(--bad)} .node.failed .nl{color:var(--bad)}
+  .node.interrupted .dot{border-color:var(--gold);border-style:dashed}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(242,195,92,.55)}100%{box-shadow:0 0 0 9px rgba(242,195,92,0)}}
+  .jact{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px} .jact button{padding:5px 11px;font-size:12.5px}
+  pre.log{background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:10px;padding:10px;max-height:260px;overflow:auto;font:11.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;margin:10px 0 0;color:#cfcae6}
+  .empty{text-align:center;padding:36px 16px;color:var(--muted)} .empty svg{width:56px;height:56px;opacity:.5;margin-bottom:8px}
+
+  /* clips */
+  .ckh{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .ckh .meta{font-size:12.5px;color:var(--muted)}
+  .count{display:inline-flex;gap:12px;font-size:12.5px} .count b{font-weight:700} .count .a{color:var(--ok)} .count .r{color:var(--bad)} .count .o{color:var(--gold)}
+  .cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;margin-top:16px}
+  .clip{background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:16px;padding:8px;display:flex;flex-direction:column;gap:8px;transition:.18s}
+  .clip:hover{border-color:var(--line2);transform:translateY(-2px)}
+  .clip.approved{border-color:rgba(95,211,154,.7);box-shadow:0 0 0 1px rgba(95,211,154,.35),0 14px 40px -24px rgba(95,211,154,.6)}
+  .clip.rejected{opacity:.42;filter:grayscale(.6)}
+  .clip video{width:100%;aspect-ratio:9/16;max-height:440px;object-fit:cover;background:#000;border-radius:11px}
+  .clip .t{display:flex;justify-content:space-between;align-items:baseline;padding:0 4px;font-weight:700;font-size:13px}
+  .clip .t span{font-weight:500;font-size:12px;color:var(--muted)}
+  .clip .score{display:inline-block;font-size:11px;font-weight:800;padding:1px 7px;border-radius:99px;background:rgba(242,195,92,.15);color:var(--gold)}
+  .clip .bt{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .clip .bt button{padding:8px 0;font-weight:700}
+  .clip.approved .ok{background:var(--ok);border-color:var(--ok);color:#06210f}
+  .clip.rejected .no{background:var(--bad);border-color:var(--bad);color:#2a0705}
+
+  /* other tabs */
+  iframe{width:100%;height:calc(100vh - 61px);border:0;display:block;background:var(--bg)}
+  .full{padding:0;max-width:none;animation:none} #review iframe{height:calc(100vh - 118px)}
+  .md{max-width:920px;margin:0 auto} .md h2{font-size:24px} .md h3{margin:22px 0 8px;font-family:var(--serif);font-size:17px}
+  .md table{border-collapse:collapse;width:100%;font-size:12.5px;margin:10px 0;background:var(--glass);border-radius:12px;overflow:hidden}
+  .md td,.md th{border-top:1px solid var(--line);padding:7px 10px;text-align:left} .md th{color:var(--muted);font-weight:600;border-top:0}
+  .md li{margin:3px 0}
+  dialog{background:#17123a;color:var(--text);border:1px solid var(--line2);border-radius:20px;max-width:780px;width:94%;padding:24px;box-shadow:0 40px 120px -20px rgba(0,0,0,.8)}
+  .toasts{position:fixed;right:22px;bottom:22px;z-index:50;display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+  .toast{max-width:420px;padding:11px 15px;border-radius:12px;background:#221a4d;border:1px solid var(--line2);box-shadow:0 18px 50px -12px rgba(0,0,0,.7);font-size:13px;animation:fade .2s ease}
+  .toast.ok{border-color:rgba(95,211,154,.5)} .toast.err{border-color:rgba(255,122,112,.6);color:#ffd2ce}
+  #ask{max-width:460px} #ask h2{font-size:19px;margin-bottom:8px} #askText{color:var(--muted);white-space:pre-line}
+  button.bad{background:var(--bad);border:0;color:#2a0705;font-weight:700}
+  .pick{display:flex;gap:10px;align-items:center;padding:12px 26px;max-width:1440px;margin:0 auto}
+  .pick select{background:rgba(0,0,0,.3);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:7px 10px;min-width:280px}
+  .clip.focus{outline:2px solid rgba(242,195,92,.7);outline-offset:2px}
+  kbd{font:11px ui-monospace,Menlo,monospace;padding:1px 6px;border-radius:5px;border:1px solid var(--line2);background:rgba(255,255,255,.06)}
+  /* welcome page */
+  body.landing header .tabs, body.landing #mode, body.landing #disk, body.landing #accBtn{display:none}
+  #welcome{max-width:1120px}
+  .hero{text-align:center;padding:38px 10px 10px;position:relative}
+  .hero .mark{width:112px;height:112px;margin:0 auto;filter:drop-shadow(0 14px 40px rgba(242,195,92,.35));animation:float 6s ease-in-out infinite}
+  @keyframes float{50%{transform:translateY(-6px)}}
+  .hero h1{margin:14px 0 4px;font-family:var(--serif);font-weight:600;font-size:46px;letter-spacing:12px;padding-left:12px;
+           background:linear-gradient(180deg,#fff6dc,var(--gold) 70%,var(--gold2));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .hero .tag{font-family:var(--serif);font-size:22px;margin:6px 0 8px}
+  .hero .sub{color:var(--muted);max-width:560px;margin:0 auto;font-size:14.5px}
+  .constel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:660px;margin:24px auto 6px}
+  @media(max-width:620px){.constel{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .constel span{display:inline-flex;align-items:center;gap:7px;padding:6px 12px 6px 7px;border-radius:99px;border:1px solid var(--line);background:var(--glass);font-size:12px;color:var(--muted)}
+  .constel span i{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;background:linear-gradient(180deg,var(--gold),var(--gold2));color:#1d1405}
+  .constel span i svg{width:13px;height:13px} .constel b{color:var(--text);letter-spacing:1px;font-size:11.5px}
+  .how{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:30px 0}
+  @media(max-width:760px){.how{grid-template-columns:1fr}}
+  .how div{padding:16px 18px;border-radius:14px;background:var(--glass);border:1px solid var(--line)}
+  .how em{font-style:normal;font-family:var(--serif);font-size:26px;color:var(--gold);line-height:1;margin-right:8px;vertical-align:-3px}
+  .how b{font-size:14px} .how p{margin:6px 0 0;color:var(--muted);font-size:12.5px}
+  .conhead{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:10px 0 14px} .conhead h2{margin:0}
+  .cons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  @media(max-width:760px){.cons{grid-template-columns:1fr}}
+  .con{display:flex;gap:14px;align-items:flex-start;padding:18px;border-radius:16px;background:var(--glass);border:1px solid var(--line);transition:.18s}
+  .con:hover{border-color:var(--line2)} .con.ok{border-color:rgba(95,211,154,.45);background:linear-gradient(180deg,rgba(95,211,154,.07),rgba(95,211,154,.02))}
+  .con .gl{flex:none;width:44px;height:44px;border-radius:13px;display:grid;place-items:center;background:rgba(255,255,255,.06);color:var(--gold)}
+  .con.ok .gl{background:linear-gradient(180deg,var(--gold),var(--gold2));color:#1d1405}
+  .con .gl svg{width:22px;height:22px}
+  .con .nm{font-weight:700;font-size:15px} .con .nm small{font-weight:600;font-size:11px;color:var(--dim);letter-spacing:1px;margin-left:6px}
+  .con .ds{color:var(--muted);font-size:12.5px;margin-top:2px}
+  .con .stt{font-size:12px;margin-top:8px;color:var(--dim)} .con.ok .stt{color:var(--ok)} .con .stt.bad{color:#ffb3ad}
+  .con .btns{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap} .con .btns button{padding:6px 12px;font-size:12.5px}
+  .enter{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;margin:30px 0 10px}
+  .enter .primary{padding:12px 34px;font-size:15px}
+  #accBtn{padding:5px 11px;font-size:12px;border-radius:99px}
+  #conDlg{max-width:1000px} #conTitle{display:flex;align-items:center;gap:10px}
+  .conwrap{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px}
+  @media(max-width:820px){.conwrap{grid-template-columns:1fr}}
+  .guide{max-height:62vh;overflow:auto;padding:4px 16px 4px 2px;font-size:13.5px}
+  .guide h2{font-size:19px} #conDlg .guide > h2:first-child{display:none} .guide h3{margin:18px 0 6px;font-family:var(--serif);font-size:16px}
+  .guide ol{padding-left:22px} .guide li{margin:6px 0} .guide p{margin:8px 0}
+  .form{background:rgba(0,0,0,.22);border:1px solid var(--line);border-radius:14px;padding:16px;align-self:start}
+  .form .fl{margin-bottom:12px} .form .fl label{display:block;font-size:12px;font-weight:650;margin-bottom:5px}
+  .form .fl .h{font-size:11.5px;color:var(--dim);margin-top:4px}
+  input[type=password]{background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:10px;padding:9px 11px;width:100%;outline:none;font:inherit;color:inherit}
+  input[type=password]:focus{border-color:rgba(242,195,92,.6);box-shadow:0 0 0 3px rgba(242,195,92,.12)}
+  .fdrop{border:1.5px dashed var(--line2);border-radius:10px;padding:12px;text-align:center;font-size:12.5px;color:var(--muted);cursor:pointer}
+  .fdrop.has{border-color:rgba(95,211,154,.6);color:var(--ok)}
+  .form .links a{display:block;font-size:12.5px;margin-bottom:6px}
+  .safe{font-size:11.5px;color:var(--dim);margin-top:10px;display:flex;gap:6px}
+  .wait{display:flex;gap:10px;align-items:center;font-size:13px;margin-top:12px}
+  .spin{width:16px;height:16px;border-radius:50%;border:2px solid rgba(242,195,92,.25);border-top-color:var(--gold);animation:rot 1s linear infinite;flex:none}
+  @keyframes rot{to{transform:rotate(360deg)}}
+  dialog::backdrop{background:rgba(5,4,15,.6);backdrop-filter:blur(4px)}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset="1" stop-color="#d9962f"/></linearGradient>
+    <symbol id="logo" viewBox="0 0 64 64"><g fill="url(#gold)">
+      <path d="M32 6 6 21h52z"/><circle cx="32" cy="15.5" r="3.4" fill="#1a1440"/>
+      <rect x="9" y="23.5" width="46" height="4.5" rx=".5"/>
+      <rect x="12.5" y="31" width="4.6" height="19"/><rect x="19.7" y="31" width="4" height="19"/><rect x="26.9" y="31" width="3.4" height="19"/>
+      <rect x="33.95" y="31" width="2.9" height="19"/><rect x="41.1" y="31" width="2.4" height="19"/><rect x="48.25" y="31" width="1.9" height="19"/>
+      <rect x="9" y="52" width="46" height="3.6" rx=".5"/><rect x="5" y="57.2" width="54" height="3.6" rx=".5"/></g></symbol>
+    <symbol id="i-orion" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2.5l2.2 6.3 6.3 2.2-6.3 2.2L12 19.5l-2.2-6.3L3.5 11l6.3-2.2zM19 16l.9 2.1L22 19l-2.1.9L19 22l-.9-2.1L16 19l2.1-.9z"/></symbol>
+    <symbol id="i-vulcan" viewBox="0 0 24 24"><path fill="currentColor" d="M12.6 2c.6 3.4 4.9 5.2 4.9 10.3A5.6 5.6 0 0 1 12 18a5.6 5.6 0 0 1-5.6-5.6c0-2.6 1.4-3.9 2-5.5.9 1.6 2 2.3 2 2.3S9.8 6 12.6 2zM6 20h12v2H6z"/></symbol>
+    <symbol id="i-merlin" viewBox="0 0 24 24"><path fill="currentColor" d="M20.5 3.5c-7 .6-12 5.4-13.6 12.7L5 20l3.8-1.9C16 16.4 20.4 11 20.5 3.5zM9.4 15.6l5-5 .7.7-5 5z"/></symbol>
+    <symbol id="i-athena" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" d="M7.5 3.5h9a4 4 0 0 1 4 4v9a4 4 0 0 1-4 4h-9a4 4 0 0 1-4-4v-9a4 4 0 0 1 4-4zM12 8.3a3.7 3.7 0 1 0 0 7.4 3.7 3.7 0 0 0 0-7.4z"/><circle cx="17.1" cy="6.9" r="1.2" fill="currentColor"/></symbol>
+    <symbol id="i-apollo" viewBox="0 0 24 24"><path fill="currentColor" d="M4.5 5.5h15a2.5 2.5 0 0 1 2.5 2.5v8a2.5 2.5 0 0 1-2.5 2.5h-15A2.5 2.5 0 0 1 2 16V8a2.5 2.5 0 0 1 2.5-2.5zM10 9v6l5.2-3z"/></symbol>
+    <symbol id="i-zeus" viewBox="0 0 24 24"><path fill="currentColor" d="M16.6 5.82A4.28 4.28 0 0 1 15.54 3h-3.09v12.4a2.59 2.59 0 0 1-2.59 2.5c-1.42 0-2.6-1.16-2.6-2.6 0-1.72 1.66-3.01 3.37-2.48V9.66c-3.45-.46-6.47 2.22-6.47 5.64 0 3.33 2.76 5.7 5.69 5.7 3.14 0 5.69-2.55 5.69-5.7V9.01a7.35 7.35 0 0 0 4.3 1.38V7.3s-1.88.09-3.24-1.48z"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 16V4m0 0-4.5 4.5M12 4l4.5 4.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
+    <symbol id="i-film" viewBox="0 0 24 24"><path fill="currentColor" d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm0 2v2h2V5zm12 0v2h2V5zM5 11v2h2v-2zm12 0v2h2v-2zM5 17v2h2v-2zm12 0v2h2v-2zM10 8.5v7l5-3.5z"/></symbol>
+    <symbol id="i-claude" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2l1.6 6.1L19.8 6l-4.2 4.6L22 12l-6.4 1.4 4.2 4.6-6.2-2.1L12 22l-1.6-6.1L4.2 18l4.2-4.6L2 12l6.4-1.4L4.2 6l6.2 2.1z"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><path fill="currentColor" d="M7 10V7a5 5 0 0 1 10 0v3h1a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V11a1 1 0 0 1 1-1zm2 0h6V7a3 3 0 0 0-6 0z"/></symbol>
+  </defs>
+</svg>
+
+<header><div class="bar">
+  <a class="brand" href="#" onclick="setTab('home');return false"><svg><use href="#logo"/></svg><b>PANTHEON</b></a>
+  <nav class="tabs" id="tabs"><button data-t="home" class="on">Home</button><button data-t="clips">Clips<span class="badge" id="clipBadge" hidden></span></button><button data-t="calendar">Calendar</button><button data-t="review">Review</button><button data-t="report">Report</button></nav>
+  <span class="sp"></span>
+  <span class="pill" id="mode"><i></i><span></span></span>
+  <span class="pill" id="disk"></span>
+  <button id="accBtn" title="Connect or check your accounts">Accounts</button>
+</div></header>
+
+<main id="welcome" hidden>
+  <section class="hero">
+    <svg class="mark"><use href="#logo"/></svg>
+    <h1>PANTHEON</h1>
+    <div class="tag">One performance in. A week of posts out.</div>
+    <div class="sub">Six agents find your best moments, polish them, write the captions and post them on schedule. Nothing goes out without your OK.</div>
+    <div class="constel" id="constel"></div>
+  </section>
+  <div class="how">
+    <div><em>1</em><b>Drop a recording</b><p>A full take from your phone or camera. Any length.</p></div>
+    <div><em>2</em><b>Approve the clips</b><p>Keep the moments you like. Each one becomes a Reel, a Short and a TikTok.</p></div>
+    <div><em>3</em><b>Watch your calendar</b><p>Posts go out at good times. You can move or cancel any of them.</p></div>
+  </div>
+  <section class="card">
+    <div class="conhead"><h2>Connect your accounts</h2><span class="muted small">Once per account. Sign-ins stay in your Mac's Keychain.</span>
+      <span class="sp"></span><a href="#" id="fullGuide" class="small">Read the full setup guide</a></div>
+    <div class="cons" id="cons"></div>
+  </section>
+  <div class="enter"><button class="primary" id="enterBtn">Enter Pantheon</button><span class="muted small" id="enterNote"></span></div>
+</main>
+
+<main id="home">
+  <div class="grid">
+    <section class="card">
+      <h2>New recording</h2>
+      <div class="drop" id="drop"><div class="ic"><svg width="24" height="24"><use href="#i-up"/></svg></div>
+        <b>Drop your video here</b><span>or click to choose · mp4, mov, m4v, mkv, webm</span></div>
+      <input type="file" id="pick" accept="video/*" hidden>
+      <div id="chosen"></div>
+      <details class="local" id="localBox"><summary>Use a file already on this Mac</summary>
+        <div class="row"><input type="text" id="path" placeholder="/Users/you/Movies/take.mov"></div>
+        <label class="chk"><input type="checkbox" id="move"> Move it into Pantheon (no second copy)</label>
+      </details>
+
+      <div class="label">Agents</div>
+      <div class="agents" id="agents"></div>
+      <div id="rangesBox" hidden style="margin-top:12px">
+        <input type="text" id="ranges" placeholder="Your clips, e.g. 1:20-1:45, 12:03-12:30 (empty = whole video, max 3 min)">
+      </div>
+      <div class="flow" id="flow"></div>
+      <div class="notes" id="notes"></div>
+      <div class="startrow">
+        <button class="primary" id="start" disabled>Start</button>
+        <span class="small" id="msg"></span>
+      </div>
+      <div class="progress" id="prog" hidden><i></i></div>
+    </section>
+
+    <section class="card">
+      <h2>Recordings</h2>
+      <div id="jobs" class="muted">Loading…</div>
+    </section>
+  </div>
+</main>
+<main id="clips" hidden><div id="clipBody" class="muted">Loading…</div></main>
+<main id="calendar" class="full" hidden><iframe id="calFrame" title="Calendar"></iframe></main>
+<main id="review" class="full" hidden><div class="pick"><span class="muted small">Recording</span><select id="revPick"></select></div><div id="revMsg" class="empty"><svg><use href="#i-film"/></svg><div>Choose a recording above.</div></div><iframe id="revFrame" title="Review" hidden></iframe></main>
+<main id="report" hidden><div class="pick" style="padding:0 0 14px;max-width:920px"><span class="muted small">Recording</span><select id="repPick"></select></div><div class="md card" id="repBody"><div class="empty">Choose a recording above.</div></div></main>
+
+<dialog id="dlg"><div id="dlgBody"></div><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:18px"><button id="dlgCancel">Cancel</button><button class="primary" id="dlgOk">Apply &amp; run</button></div></dialog>
+
+<dialog id="conDlg"><h2 id="conTitle"></h2>
+  <div class="conwrap"><div class="guide md" id="conGuide"></div><div class="form" id="conForm"></div></div>
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px"><button id="conClose">Close</button></div></dialog>
+
+<dialog id="ask"><h2 id="askTitle"></h2><div id="askText"></div><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:20px"><button id="askNo">Cancel</button><button class="primary" id="askYes">OK</button></div></dialog>
+<div class="toasts" id="toasts"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const el = (t, p = {}, ...k) => { const n = Object.assign(document.createElement(t), p); k.flat().forEach(x => x != null && n.append(x)); return n; };
+// The desktop app's browser pane blocks alert()/confirm(): use in-page dialogs and toasts instead.
+function ask(title, text, ok = "OK", danger = false) {
+  return new Promise(res => {
+    const d = $("#ask"); $("#askTitle").textContent = title; $("#askText").textContent = text || "";
+    const y = $("#askYes"); y.textContent = ok; y.className = danger ? "bad" : "primary";
+    const done = v => { d.close(); res(v); };
+    y.onclick = () => done(true); $("#askNo").onclick = () => done(false); d.oncancel = e => { e.preventDefault(); done(false); };
+    d.showModal(); y.focus();
+  });
+}
+async function api(url, opts) {                 // JSON from Pantheon, or {ok:false, error} it can show
+  try { const r = await fetch(url, opts); const d = await r.json(); return r.ok || d.ok === false ? d : { ok: false, error: d.error || r.statusText }; }
+  catch (e) { return { ok: false, error: "Pantheon didn't answer. Is it still running?" }; }
+}
+function toast(text, kind = "") {
+  const t = el("div", { className: "toast " + kind, textContent: text }); $("#toasts").append(t);
+  setTimeout(() => t.remove(), kind === "err" ? 9000 : 4500);
+}
+const svg = (id, size = 19) => { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s.setAttribute("width", size); s.setAttribute("height", size);
+  const u = document.createElementNS("http://www.w3.org/2000/svg", "use"); u.setAttribute("href", "#" + id); s.append(u); return s; };
+const STAGE_AGENT = { ingest: "Upload", orion: "ORION", clips: "Clips", vulcan: "VULCAN", merlin: "MERLIN", approval: "Approval", publish: "Publish", report: "Report" };
+const PLAT_AGENT = { instagram: "athena", youtube: "apollo", tiktok: "zeus" };
+const LAST_STATE = {};
+let H = null, ACC = {}, file = null, fileDur = null, tab = "home", openJob = null, sel = loadSel();
+
+function loadSel() { try { return JSON.parse(localStorage.getItem("pantheon.agents")) || null; } catch { return null; } }
+function defaultSel() { return { orion: true, vulcan: true, merlin: true, athena: true, apollo: true, zeus: true }; }
+if (!sel) sel = defaultSel();
+const save = () => localStorage.setItem("pantheon.agents", JSON.stringify(sel));
+const pubs = () => ["athena", "apollo", "zeus"].filter(k => sel[k]);
+
+function optionsFrom(s, ranges) {
+  const platforms = Object.entries(PLAT_AGENT).filter(([, a]) => s[a]).map(([p]) => p);
+  return { agents: { orion: s.orion, vulcan: s.vulcan, merlin: s.merlin && platforms.length > 0 }, platforms: s.merlin ? platforms : [], clips: ranges };
+}
+function parseRanges(text) {
+  const t = x => x.trim().split(":").reduce((v, p) => v * 60 + parseFloat(p), 0);
+  const out = [];
+  for (const c of text.replace(/;/g, ",").split(",").map(x => x.trim()).filter(Boolean)) {
+    const [a, b] = c.split("-"); if (b === undefined) throw new Error(`“${c}”: write a range like 1:20-1:45`);
+    const s = t(a), e = t(b); if (!(e > s)) throw new Error(`“${c}”: the end must be after the start`);
+    out.push([s, e]);
+  }
+  return out;
+}
+const fmtDur = s => s >= 60 ? `${Math.floor(s / 60)} min ${Math.round(s % 60)} s` : `${Math.round(s)} s`;
+
+function renderAgents(box, s, onChange) {
+  box.replaceChildren();
+  for (const a of H.agents) {
+    const isPub = !!a.platform;
+    const blocked = isPub && !s.merlin;
+    const on = s[a.key] && !blocked;
+    const acc = isPub ? ACC[a.platform] : null;
+    box.append(el("div", { className: "agent " + (blocked ? "blocked" : on ? "on" : "off"),
+      title: blocked ? "Publishing needs MERLIN: switch MERLIN on first" : a.desc,
+      onclick: () => { if (blocked) return; s[a.key] = !s[a.key]; onChange(); } },
+      el("span", { className: "tog" }), el("span", { className: "gl" }, svg("i-" + a.key)),
+      el("div", {}, el("div", { className: "nm", textContent: a.name }), el("div", { className: "rl", textContent: a.title || a.role, title: a.title ? a.role : "" }),
+        acc ? el("div", { className: "acct" + (acc.ok ? " ok" : ""), textContent: acc.ok ? `● ${acc.account || "connected"}` : (acc.built === false ? "not built yet" : "○ not connected") }) : null)));
+  }
+}
+
+function flowSteps(s, ranges) {
+  const st = [];
+  const check = s.orion && H.clip_check;
+  st.push(s.orion ? ["ORION", ""] : [ranges.length ? `${ranges.length} clip${ranges.length > 1 ? "s" : ""} of yours` : "Whole video", "plain"]);
+  if (check) st.push(["You pick clips", "you"]);
+  st.push(s.vulcan ? ["VULCAN", ""] : ["As recorded", "plain"]);
+  const plats = pubs();
+  if (s.merlin && plats.length) {
+    st.push(["MERLIN", ""]);
+    if (H.mode !== "auto" && !(check && H.clip_check_approves_posts)) st.push(["You approve posts", "you"]);
+    st.push([plats.map(k => k.toUpperCase()).join(" · "), ""]);
+  } else st.push(["Finished videos", "plain"]);
+  return st;
+}
+function refreshForm() {
+  renderAgents($("#agents"), sel, () => { save(); refreshForm(); });
+  $("#rangesBox").hidden = sel.orion;
+  let ranges = [], err = null;
+  if (!sel.orion) { try { ranges = parseRanges($("#ranges").value); if (fileDur) for (const [s, e] of ranges) { if (e > fileDur + .5) err = "A range goes past the end of the video."; if (e - s > H.max_manual_clip_s) err = "A range is longer than 3 minutes."; } } catch (e) { err = e.message; } }
+  const steps = flowSteps(sel, ranges);
+  $("#flow").replaceChildren(...steps.flatMap(([t, c], i) => [i ? el("span", { className: "arrow", textContent: "→" }) : null, el("span", { className: "step " + c, textContent: t })]).filter(Boolean));
+  const notes = [];
+  const tooLong = !sel.orion && fileDur && !ranges.length && fileDur > H.max_manual_clip_s;
+  if (tooLong) notes.push(["err", `This video is ${fmtDur(fileDur)}: with ORION off, give your own time ranges.`]);
+  if (err) notes.push(["err", err]);
+  if (sel.merlin && !pubs().length) notes.push(["warn", "No platform chosen: MERLIN is skipped."]);
+  $("#notes").replaceChildren(...notes.map(([c, t]) => el("div", { className: c, textContent: t })));
+  $("#start").disabled = !(file || $("#path").value.trim()) || !!err || tooLong;
+  return { ranges, err };
+}
+
+const escH = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const VIDEO_RE = /\.(mp4|mov|m4v|mkv|webm)$/i;
+const isVideo = f => (f.type || "").startsWith("video/") || VIDEO_RE.test(f.name);
+function notVideo(files, uris) {
+  // Dragging out of a web page (Google Photos, iCloud web, ...) hands over the preview picture, never the video.
+  const f = files[0], fromWeb = /photos\.google|googleusercontent|icloud\.com/i.test(uris || "");
+  const pic = f && ((f.type || "").startsWith("image/") || /\.(jpe?g|png|webp|heic|gif)$/i.test(f.name));
+  $("#msg").innerHTML = (pic || fromWeb)
+    ? `<span class="err">That's ${fromWeb ? "Google Photos' preview picture" : "a picture"}${f ? ` (${escH(f.name)})` : ""}, not the video. Download it first (Google Photos → ⋮ → <b>Download</b>, or <b>Shift+D</b>), then drop the downloaded file.</span>`
+    : `<span class="err">${f ? escH(f.name) + " is" : "That is"} not a video.</span>`;
+}
+function takeFiles(files, uris) {
+  const f = [...files].find(isVideo);
+  if (f) choose(f); else notVideo(files, uris);
+}
+function choose(f) {
+  file = f; fileDur = null; $("#path").value = ""; $("#msg").textContent = "";
+  const v = el("video", { muted: true, preload: "metadata", src: URL.createObjectURL(f) });
+  v.addEventListener("loadedmetadata", () => { fileDur = v.duration; info.textContent = `${(f.size / 1e9).toFixed(2)} GB · ${fmtDur(fileDur)}`; refreshForm(); });
+  const info = el("span", { className: "small muted", textContent: `${(f.size / 1e9).toFixed(2)} GB` });
+  $("#chosen").replaceChildren(el("div", { className: "file" }, v, el("div", {}, el("b", { textContent: f.name }), el("br"), info),
+    el("span", { className: "sp" }), el("button", { className: "ghost", textContent: "✕", title: "Remove", onclick: () => { file = null; fileDur = null; $("#chosen").replaceChildren(); refreshForm(); } })));
+  if (H && f.size + 1e9 > H.disk.free) $("#msg").innerHTML = `<span class="err">Only ${(H.disk.free / 1e9).toFixed(1)} GB free: use “a file already on this Mac” with Move.</span>`;
+  refreshForm();
+}
+$("#drop").onclick = () => $("#pick").click();
+$("#pick").onchange = e => e.target.files.length && takeFiles(e.target.files, "");
+$("#drop").ondragover = e => { e.preventDefault(); $("#drop").classList.add("over"); };
+$("#drop").ondragleave = () => $("#drop").classList.remove("over");
+$("#drop").ondrop = e => { e.preventDefault(); $("#drop").classList.remove("over"); const dt = e.dataTransfer; takeFiles(dt.files, dt.getData("text/uri-list") || dt.getData("text/plain")); };
+$("#path").oninput = () => { if ($("#path").value.trim()) { file = null; fileDur = null; $("#chosen").replaceChildren(); } refreshForm(); };
+$("#ranges").oninput = refreshForm;
+
+$("#start").onclick = async () => {
+  const { ranges } = refreshForm();
+  const opts = optionsFrom(sel, ranges);
+  $("#start").disabled = true; $("#msg").className = "small"; $("#msg").textContent = "Starting…";
+  try {
+    let r;
+    if (file) {
+      $("#prog").hidden = false;
+      r = await new Promise((res, rej) => {
+        const x = new XMLHttpRequest(); x.open("POST", "/api/upload");
+        x.setRequestHeader("X-Filename", encodeURIComponent(file.name));
+        x.setRequestHeader("X-Options", encodeURIComponent(JSON.stringify(opts)));
+        x.upload.onprogress = e => { if (e.lengthComputable) { $("#prog i").style.width = (100 * e.loaded / e.total) + "%"; $("#msg").textContent = `Uploading ${Math.round(100 * e.loaded / e.total)}%…`; if (e.loaded === e.total) $("#msg").textContent = "Checking the video…"; } };
+        x.onload = () => { try { res(JSON.parse(x.responseText)); } catch { rej(new Error("server error")); } };
+        x.onerror = () => rej(new Error("upload failed")); x.send(file);
+      });
+    } else {
+      r = await api("/api/ingest-path", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ path: $("#path").value, move: $("#move").checked, options: opts }) });
+    }
+    if (!r.ok) throw new Error(r.error);
+    $("#msg").textContent = r.reused ? r.message : "Started ✓"; file = null; $("#chosen").replaceChildren(); $("#path").value = "";
+    openJob = r.job_id; await load();
+  } catch (e) { $("#msg").className = "small err"; $("#msg").textContent = e.message; }
+  finally { $("#prog").hidden = true; $("#prog i").style.width = 0; refreshForm(); }
+};
+
+function railFor(j) {
+  const r = el("div", { className: "rail" });
+  for (const s of H.stages) {
+    let st = j.stages[s].status;
+    if (st === "running" && !j.running) st = "interrupted";   // the app was closed mid-run: Resume continues
+    const info = j.stages[s].reason || (st === "waiting" && j.stages[s].waiting_for) || j.stages[s].error || "";
+    r.append(el("div", { className: "node " + st, title: `${STAGE_AGENT[s]}: ${st}${info ? " · " + info : ""}` },
+      el("span", { className: "dot" }), el("span", { className: "nl", textContent: STAGE_AGENT[s] })));
+  }
+  return r;
+}
+function jobState(j) {   // [text, css class]
+  if (j.running) return ["Working…", ""];
+  if (j.queued) return ["Queued", ""];
+  const ss = Object.values(j.stages).map(s => s.status);
+  if (ss.includes("failed")) return ["Stopped with an error", "bad"];
+  if (ss.includes("running")) return ["Interrupted · press Resume", ""];
+  if (j.stages.clips && j.stages.clips.status === "waiting") return [`${j.clip_counts ? j.clip_counts.open : ""} clips to check`.trim(), ""];
+  const waitingPosts = (j.posts.ready_for_approval || 0) + (j.posts.draft || 0);
+  if (j.stages.approval.status === "waiting" && waitingPosts) return [`${waitingPosts} posts to approve`, ""];
+  if (j.stages.publish.status === "waiting") return ["Scheduled", "ok"];
+  if (j.stages.report.status === "done") return ["Finished", "ok"];
+  return ["Paused", ""];
+}
+function renderJobs() {
+  const box = $("#jobs"); box.className = ""; box.replaceChildren();
+  if (!H.jobs.length) return box.append(el("div", { className: "empty" }, svg("i-film", 56), el("div", { textContent: "No recordings yet." })));
+  for (const j of H.jobs) {
+    const [stText, stCls] = jobState(j);
+    const off = Object.entries(j.options.agents).filter(([, v]) => !v).map(([k]) => k.toUpperCase());
+    const published = j.posts.published || 0;
+    const clipsWaiting = j.stages.clips && j.stages.clips.status === "waiting";
+    const n = el("div", { className: "job" + (j.running ? " running" : "") },
+      el("div", { className: "jh" }, el("div", { className: "th" }, j.thumb ? el("img", { src: "/files/" + j.thumb }) : svg("i-film", 18)),
+        el("div", { style: "min-width:0" }, el("h3", { textContent: j.name || j.id }),
+          el("div", { className: "st" }, el("b", { className: stCls, textContent: stText }),
+            ` · ${fmtDur(j.duration_s || 0)}${published ? ` · ${published} published` : ""}${off.length ? " · " + off.join(", ") + " off" : ""}`))),
+      railFor(j),
+      el("div", { className: "jact" },
+        clipsWaiting ? el("button", { className: "primary", textContent: "Check clips", onclick: () => setTab("clips") }) : null,
+        !j.running && !j.queued && !clipsWaiting && jobState(j)[0] !== "Finished" ? el("button", { textContent: "Resume", onclick: () => act(j.id, "resume") }) : null,
+        j.has_report ? el("button", { textContent: "Report", onclick: () => showReport(j.id) }) : null,
+        j.stages.orion.status === "done" ? el("button", { textContent: "Rate clips", title: "Rate ORION's picks so it learns your taste", onclick: () => showReview(j.id) }) : null,
+        el("button", { className: "ghost", textContent: openJob === j.id ? "Hide log" : "Log", onclick: () => { openJob = openJob === j.id ? null : j.id; renderJobs(); } }),
+        el("button", { className: "ghost", textContent: "Agents", title: "Change agents for this recording", disabled: j.running, onclick: () => changeAgents(j) }),
+        el("span", { className: "sp" }),
+        el("button", { className: "ghost danger", textContent: "Trash", disabled: j.running, onclick: () => trash(j) })));
+    if (openJob === j.id) { const pre = el("pre", { className: "log", textContent: "…" }); n.append(pre); fillLog(j.id, pre); }
+    box.append(n);
+  }
+}
+async function fillLog(id, pre) {
+  const d = await api("/api/job/" + id);
+  const err = Object.entries(d.full_stages).filter(([, s]) => s.status === "failed").map(([k, s]) => `✗ ${k}: ${s.error}`);
+  pre.textContent = [...err, ...(d.log || [])].join("\n") || "No log yet.";
+  pre.scrollTop = pre.scrollHeight;
+}
+async function act(id, what, body = {}) {
+  const r = await api(`/api/job/${id}/${what}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  if (!r.ok) toast(r.error, "err"); await load(); return r;
+}
+async function trash(j) {
+  if (!await ask(`Move “${j.name}” to the Trash?`, "Its clips, finished videos and report go to the macOS Trash (you can restore them from there). Unpublished posts are cancelled; published posts stay online.", "Move to Trash", true)) return;
+  const r = await act(j.id, "trash"); if (r.ok) toast(`Moved to the Trash${r.cancelled_posts ? ` · ${r.cancelled_posts} unpublished post(s) cancelled` : ""}`, "ok");
+}
+function changeAgents(j) {
+  const s = { orion: j.options.agents.orion, vulcan: j.options.agents.vulcan, merlin: j.options.agents.merlin || j.options.platforms.length > 0,
+              athena: j.options.platforms.includes("instagram"), apollo: j.options.platforms.includes("youtube"), zeus: j.options.platforms.includes("tiktok") };
+  if (!j.options.agents.merlin) { s.merlin = false; }
+  const box = el("div", { className: "agents" });
+  const rng = el("input", { type: "text", value: j.options.clips.map(([a, b]) => `${Math.floor(a / 60)}:${String(Math.round(a % 60)).padStart(2, "0")}-${Math.floor(b / 60)}:${String(Math.round(b % 60)).padStart(2, "0")}`).join(", "), placeholder: "Your clips, e.g. 1:20-1:45" });
+  const rb = el("div", { style: "margin-top:12px" }, rng);
+  const redraw = () => { renderAgents(box, s, redraw); rb.hidden = s.orion; };
+  redraw();
+  $("#dlgBody").replaceChildren(el("h2", { textContent: j.name || j.id }),
+    el("div", { className: "small muted", style: "margin:-6px 0 14px", textContent: "Only the affected steps are redone. Approved, edited and published posts are kept." }), box, rb);
+  $("#dlg").showModal();
+  $("#dlgCancel").onclick = () => $("#dlg").close();
+  $("#dlgOk").onclick = async () => {
+    let ranges = []; try { if (!s.orion) ranges = parseRanges(rng.value); } catch (e) { return toast(e.message, "err"); }
+    const r = await act(j.id, "options", { options: optionsFrom(s, ranges) });
+    if (r.ok) { $("#dlg").close(); openJob = j.id; }
+  };
+}
+async function showReview(id) {
+  revJob = id;
+  const r = await api("/api/review/" + id, { method: "POST" });
+  if (!r.ok) return toast(r.error, "err");
+  $("#revMsg").hidden = true; $("#revFrame").hidden = false; $("#revFrame").src = r.url; setTab("review");
+}
+function md(text) {
+  const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  const inline = s => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/(^|[\s("“])\*([^*\s][^*]*?)\*(?=[\s.,;:!?)"”]|$)/g, "$1<i>$2</i>").replace(/`(.+?)`/g, "<code>$1</code>").replace(/(^|\s)_([^_]+?)_(?=\s|$)/g, "$1<i>$2</i>")
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
+    .replace(/(^|[\s(])(https?:\/\/[^\s|)<]+)/g, '$1<a href="$2" target="_blank" rel="noopener">$2</a>');
+  const out = []; let tbl = null, list = false, ol = false;
+  const lines = [];                                 // join soft-wrapped lines (a sentence or **bold** may span two)
+  const block = l => !l.trim() || /^\s*([-*] |\d+[.)] |#|\|)/.test(l);
+  for (const l of text.split("\n")) {
+    if (lines.length && !block(l) && lines[lines.length - 1].trim() && !/^\s*(#|\|)/.test(lines[lines.length - 1])) lines[lines.length - 1] += " " + l.trim();
+    else lines.push(l);
+  }
+  for (const line of lines) {
+    if (line.startsWith("|")) {
+      const cells = line.split("|").slice(1, -1).map(c => c.trim());
+      if (cells.every(c => /^-+$/.test(c))) continue;
+      if (!tbl) { tbl = []; out.push("<table>"); tbl.head = true; }
+      out.push("<tr>" + cells.map(c => tbl.head ? `<th>${inline(c)}</th>` : `<td>${inline(c)}</td>`).join("") + "</tr>"); tbl.head = false; continue;
+    } else if (tbl) { out.push("</table>"); tbl = null; }
+    const li = line.match(/^\s*[-*] (.*)/), oi = line.match(/^\s*(\d+)[.)] (.*)/);
+    if (li && !(ol && /^\s+/.test(line))) { if (!list) { out.push("<ul>"); list = true; } out.push(`<li>${inline(li[1])}</li>`); continue; }
+    else if (list && !(ol && li)) { out.push("</ul>"); list = false; }
+    if (oi) { if (!ol) { out.push(`<ol start="${oi[1]}">`); ol = true; } out.push(`<li>${inline(oi[2])}</li>`); continue; }
+    if (ol && li) { out.push(`<div style="margin-left:4px">• ${inline(li[1])}</div>`); continue; }
+    if (ol && line.trim() && /^\s{2,}/.test(line)) { out.push(`<div>${inline(line.trim())}</div>`); continue; }
+    if (ol && line.trim()) { out.push("</ol>"); ol = false; }
+    const h = line.match(/^(#+) (.*)/); if (h) { out.push(`<h${h[1].length + 1}>${inline(h[2])}</h${h[1].length + 1}>`); continue; }
+    if (line.trim()) out.push(`<p>${inline(line)}</p>`);
+  }
+  if (tbl) out.push("</table>"); if (list) out.push("</ul>"); if (ol) out.push("</ol>");
+  return out.join("\n");
+}
+async function showReport(id) {
+  repJob = id;
+  const d = await api("/api/job/" + id);
+  $("#repBody").innerHTML = d.report ? md(d.report) : "<div class='empty'>No report yet.</div>"; setTab("report");
+}
+
+function setTab(t) {
+  tab = t;
+  document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.t === t));
+  for (const s of ["welcome", "home", "clips", "calendar", "review", "report"]) $("#" + s).hidden = s !== t;
+  document.body.classList.toggle("landing", t === "welcome" && !WEL?.welcomed);
+  if (t === "welcome") renderWelcome();
+  if (t === "clips") loadClips();
+  if (t === "calendar" && H && !$("#calFrame").src) $("#calFrame").src = H.calendar_url;
+  if (t === "report" || t === "review") fillPickers();
+  if (location.hash.slice(1) !== t) history.replaceState(null, "", "#" + t);
+}
+let repJob = null, revJob = null;
+function fillPickers() {
+  if (!H) return;
+  for (const [id, cur, ok] of [["#repPick", repJob, j => j.has_report], ["#revPick", revJob, j => j.stages.orion.status === "done"]]) {
+    const list = H.jobs.filter(ok), sel = $(id);
+    sel.replaceChildren(el("option", { value: "", textContent: list.length ? "Choose a recording…" : "No recordings yet" }),
+      ...list.map(j => el("option", { value: j.id, textContent: `${j.name || j.id} · ${new Date(j.created_at).toLocaleDateString()}`, selected: j.id === cur })));
+  }
+}
+$("#repPick").onchange = e => e.target.value && showReport(e.target.value);
+$("#revPick").onchange = e => e.target.value && showReview(e.target.value);
+$("#accBtn").onclick = () => setTab("welcome");
+$("#tabs").onclick = e => { const b = e.target.closest("button"); if (b) setTab(b.dataset.t); };
+
+// On Windows and Linux the same page (and the guides) speak that system: Credential Manager or keyring, Recycle Bin,
+// Ctrl instead of Cmd.
+const OS_WORDS = {
+  windows: [[/Mac's Keychain/g, "PC's Credential Manager"], [/macOS Keychain/g, "Windows Credential Manager"],
+    [/\bKeychain\b/g, "Credential Manager"], [/macOS Trash/g, "Recycle Bin"], [/\bthe Trash\b/g, "the Recycle Bin"],
+    [/\bMove to Trash\b/g, "Move to Recycle Bin"], [/\b(this|your|a) Mac\b/g, "$1 PC"], [/\b(This|Your|A) Mac\b/g, "$1 PC"],
+    [/\bon a Mac\b/g, "on a PC"], [/\bCmd\+/g, "Ctrl+"]],
+  linux: [[/Mac's Keychain/g, "computer's keyring"], [/macOS Keychain/g, "system keyring"], [/\bKeychain\b/g, "keyring"],
+    [/macOS Trash/g, "Trash"], [/\b(this|your|a) Mac\b/g, "$1 computer"], [/\b(This|Your|A) Mac\b/g, "$1 computer"],
+    [/\bon a Mac\b/g, "on a computer"], [/\bCmd\+/g, "Ctrl+"]],
+};
+let pcWatch = null;
+function speakPC() {
+  const PC_WORDS = OS_WORDS[H?.os];
+  if (pcWatch || !PC_WORDS) return;
+  const fix = root => {
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    for (let n; (n = w.nextNode());) {
+      let t = n.nodeValue; for (const [a, b] of PC_WORDS) t = t.replace(a, b);
+      if (t !== n.nodeValue) n.nodeValue = t;
+    }
+  };
+  fix(document.body);
+  pcWatch = new MutationObserver(ms => ms.forEach(m => m.type === "characterData" ? fix(m.target.parentNode || document.body) : m.addedNodes.forEach(x => fix(x.nodeType === 3 ? x.parentNode : x))));
+  pcWatch.observe(document.body, { subtree: true, childList: true, characterData: true });
+}
+
+async function load() {
+  const h = await api("/api/home");
+  if (h.ok === false) {                           // the Pantheon app stopped: say so instead of freezing
+    $("#mode").classList.add("off"); $("#mode span").textContent = "Pantheon isn't running"; $("#mode").title = "Start it again with: pantheon";
+    return;
+  }
+  $("#mode").classList.remove("off"); H = h; speakPC();
+  const used = 1 - H.disk.free / H.disk.total;
+  $("#disk").replaceChildren(el("span", { className: "meter" }, el("i", { style: `width:${used * 100}%;background:${used > .9 ? "var(--bad)" : used > .8 ? "var(--gold)" : "var(--ok)"}` })),
+    `${(H.disk.free / 1e9).toFixed(1)} GB free`);
+  $("#mode span").textContent = H.mode === "auto" ? "Automatic publishing" : H.clip_check && H.clip_check_approves_posts ? "You approve every clip" : "You approve every post";
+  $("#mode").title = H.mode === "auto" ? "Mode B" : "Mode A: nothing is posted without your approval";
+  if (!$("#agents").children.length || !document.activeElement || document.activeElement.tagName !== "INPUT") refreshForm();
+  renderJobs();
+  for (const j of H.jobs) {                      // tell the guitarist when something needs them, whatever tab is open
+    const [st] = jobState(j), was = LAST_STATE[j.id];
+    if (was !== undefined && was !== st) {
+      if (/clips to check/.test(st)) toast(`${j.name}: ${st}`, "ok");
+      else if (st === "Finished") toast(`${j.name} is finished`, "ok");
+      else if (st === "Stopped with an error") toast(`${j.name} stopped with an error (open its Log)`, "err");
+      else if (/posts to approve/.test(st)) toast(`${j.name}: ${st}`, "ok");
+    }
+    LAST_STATE[j.id] = st;
+  }
+  const open = H.jobs.reduce((n, j) => n + (j.clip_counts ? j.clip_counts.open : 0), 0);
+  $("#clipBadge").hidden = !open; $("#clipBadge").textContent = open;
+  document.title = open ? `(${open}) Pantheon` : "Pantheon";
+  const waiting = H.jobs.filter(j => j.clip_counts && !j.running).map(j => j.id).join(",");
+  if (tab === "clips" && waiting !== CK_SEEN) loadClips();
+}
+
+// ---------- Clips: approve or reject ORION's clips before VULCAN and MERLIN work on them ----------
+let CK = null, CK_SEEN = null;
+const fmtT = s => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, "0")}`;
+async function loadClips() {
+  CK = await api("/api/clips");
+  CK_SEEN = CK.jobs.map(j => j.id).join(",");
+  renderClips();
+}
+function renderClips() {
+  const box = $("#clipBody"); box.className = ""; box.replaceChildren();
+  if (!CK.jobs.length) {
+    box.append(el("div", { className: "card empty" }, svg("i-orion", 56), el("h2", { style: "margin:6px 0", textContent: "Nothing to check" }),
+      el("div", { textContent: "ORION's clips from your next recording will show up here." })));
+    return;
+  }
+  if (CK.approves_posts && CK.template_captions)
+    box.append(el("div", { className: "small warn", style: "margin-bottom:14px", textContent: "Captions are still simple templates (Claude isn't signed in). Edit them in the Calendar, or run `ant auth login`." }));
+  for (const j of CK.jobs) {
+    const n = j.counts, perClip = Math.max(1, j.platforms.length);
+    const sec = el("section", { className: "card", style: "margin-bottom:22px" });
+    const go = el("button", { className: "primary", disabled: n.open > 0,
+      textContent: n.open ? `${n.open} left to decide` : n.approved ? `Continue · ${n.approved} clip${n.approved > 1 ? "s" : ""}, ${n.approved * perClip} posts` : "Continue · nothing to post",
+      onclick: () => clipsGo(j) });
+    sec.append(el("div", { className: "ckh" },
+      el("div", {}, el("h2", { style: "margin:0 0 4px", textContent: j.name || j.id }),
+        el("div", { className: "count" }, el("span", {}, el("b", { textContent: n.total }), " clips"),
+          el("span", { className: "a" }, el("b", { textContent: n.approved }), " approved"),
+          el("span", { className: "r" }, el("b", { textContent: n.rejected }), " rejected"),
+          n.open ? el("span", { className: "o" }, el("b", { textContent: n.open }), " to check") : null)),
+      el("span", { className: "sp" }),
+      n.open ? el("button", { className: "ghost", textContent: "Approve rest", onclick: () => clipsDecide(j, Object.fromEntries(j.clips.filter(c => !c.decision).map(c => [c.clip_id, "approved"]))) }) : null,
+      n.open ? el("button", { className: "ghost", textContent: "Reject rest", onclick: () => clipsDecide(j, Object.fromEntries(j.clips.filter(c => !c.decision).map(c => [c.clip_id, "rejected"]))) }) : null,
+      go));
+    const grid = el("div", { className: "cgrid" });
+    for (const c of j.clips) {
+      const set = d => clipsDecide(j, { [c.clip_id]: c.decision === d ? null : d });
+      grid.append(el("div", { className: "clip " + (c.decision || ""), title: c.why_selected || c.title, tabIndex: 0,
+          onmouseenter: e => { document.querySelectorAll("#clipBody .clip.focus").forEach(x => x.classList.remove("focus")); e.currentTarget.classList.add("focus"); },
+          onfocus: e => { document.querySelectorAll("#clipBody .clip.focus").forEach(x => x.classList.remove("focus")); e.currentTarget.classList.add("focus"); } },
+        el("video", { src: `/media/clip/${j.id}/${c.clip_id}`, controls: true, preload: "metadata", playsInline: true }),
+        el("div", { className: "t" }, el("div", {}, c.clip_id.replace("clip_", "Clip "), " ", c.score != null ? el("span", { className: "score", textContent: c.score }) : null),
+          el("span", { textContent: `${fmtT(c.start_s)} · ${c.duration_s.toFixed(0)} s` })),
+        el("div", { className: "bt" },
+          el("button", { className: "ok", textContent: c.decision === "approved" ? "✓ Approved" : "✓ Approve", onclick: () => set("approved") }),
+          el("button", { className: "no", textContent: c.decision === "rejected" ? "✕ Rejected" : "✕ Reject", onclick: () => set("rejected") }))));
+    }
+    sec.append(grid, el("div", { className: "small muted", style: "margin-top:12px" }, "Shortcuts: point at a clip, then ", el("kbd", { textContent: "A" }), " approve · ",
+      el("kbd", { textContent: "R" }), " reject · ", el("kbd", { textContent: "Space" }), " play")); box.append(sec);
+  }
+}
+// Keyboard: hover (or Tab to) a clip, then A = approve, R = reject, Space = play/pause.
+document.addEventListener("keydown", e => {
+  if (tab !== "clips" || e.target.closest("input,textarea,select,dialog") || e.metaKey || e.ctrlKey) return;
+  const card = document.querySelector("#clipBody .clip.focus"); if (!card) return;
+  const k = e.key.toLowerCase();
+  if (k === "a") card.querySelector(".ok").click();
+  else if (k === "r") card.querySelector(".no").click();
+  else if (k === " ") { e.preventDefault(); const v = card.querySelector("video"); v.paused ? v.play() : v.pause(); }
+});
+async function clipsDecide(j, choices) {
+  const r = await api("/api/clips/" + j.id, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ choices }) });
+  if (!r.ok) return toast(r.error, "err");
+  for (const c of j.clips) if (c.clip_id in choices) c.decision = choices[c.clip_id];
+  j.counts = { total: r.total, approved: r.approved, rejected: r.rejected, open: r.open };
+  renderClipsKeepingVideos();
+}
+function renderClipsKeepingVideos() {           // re-render without restarting a clip that is playing
+  const playing = [...document.querySelectorAll("#clipBody video")].map(v => [v.src, v.currentTime, !v.paused]);
+  const focused = document.querySelector("#clipBody .clip.focus video")?.src;
+  renderClips();
+  if (focused) [...document.querySelectorAll("#clipBody video")].find(x => x.src === focused)?.closest(".clip").classList.add("focus");
+  for (const [src, t, on] of playing) {
+    const v = [...document.querySelectorAll("#clipBody video")].find(x => x.src === src);
+    if (v && (t || on)) { v.currentTime = t; if (on) v.play().catch(() => {}); }
+  }
+}
+async function clipsGo(j) {
+  const n = j.counts;
+  if (n.rejected && !await ask("Continue?", `${n.rejected} rejected clip${n.rejected > 1 ? "s" : ""} will be deleted.${n.approved ? ` ${n.approved} go${n.approved > 1 ? "" : "es"} on to VULCAN and MERLIN.` : " Nothing will be posted from this recording."}`, "Continue")) return;
+  const r = await api(`/api/clips/${j.id}/continue`, { method: "POST" });
+  if (!r.ok) return toast(r.error, "err");
+  openJob = j.id; await load(); setTab("home");
+}
+
+// ---------- welcome page and connecting accounts ----------
+let WEL = null;
+const CON = [
+  { p: "claude", name: "Claude", tag: "recommended", icon: "i-claude", time: "~3 min",
+    desc: "Picks your best moments and writes the captions. Without it, simple rules and templates are used." },
+  { p: "instagram", name: "Instagram", tag: "ATHENA", icon: "i-athena", time: "~25 min, the longest one",
+    desc: "Reels, posted at the planned time while your Mac is awake." },
+  { p: "youtube", name: "YouTube", tag: "APOLLO", icon: "i-apollo", time: "~10 min",
+    desc: "Shorts, scheduled on YouTube itself, so your Mac can be off." },
+  { p: "tiktok", name: "TikTok", tag: "ZEUS", icon: "i-zeus", time: "~15 min",
+    desc: "Videos land in your TikTok drafts; you post them from the app." },
+];
+async function loadWelcome() { WEL = await api("/api/welcome"); return WEL; }
+function conStatus(p) {
+  if (p === "claude") return WEL?.claude ? { ok: WEL.claude.ok, text: WEL.claude.ok ? `Connected · ${WEL.claude.detail}` : "Not connected" } : { ok: false, text: "…" };
+  const a = ACC[p];
+  if (!a) return { ok: false, text: "Checking…" };
+  if (a.ok) return { ok: true, text: `Connected · ${a.account || "signed in"}` };
+  return { ok: false, text: a.detail && !/not connected|connect /i.test(a.detail) ? a.detail : "Not connected", bad: !!a.detail && /expired|revoked|error/i.test(a.detail) };
+}
+function renderWelcome() {
+  $("#constel").replaceChildren(...(H?.agents || []).map(a => el("span", {}, el("i", { innerHTML: `<svg><use href="#i-${a.key}"/></svg>` }), el("b", { textContent: a.name }), a.title || a.role)));
+  const cards = CON.map(c => {
+    const st = conStatus(c.p);
+    return el("div", { className: "con" + (st.ok ? " ok" : "") },
+      el("div", { className: "gl", innerHTML: `<svg><use href="#${c.icon}"/></svg>` }),
+      el("div", { style: "flex:1;min-width:0" },
+        el("div", { className: "nm", textContent: c.name }, el("small", { textContent: c.tag.toUpperCase() })),
+        el("div", { className: "ds", textContent: c.desc }),
+        el("div", { className: "stt" + (st.bad ? " bad" : ""), textContent: st.ok ? "✓ " + st.text : `${st.text} · ${c.time}` }),
+        el("div", { className: "btns" },
+          st.ok ? null : el("button", { className: "primary", textContent: "Connect", onclick: () => openConnect(c) }),
+          el("button", { className: st.ok ? "" : "ghost", textContent: st.ok ? "Details" : "Guide", onclick: () => openConnect(c) }),
+          st.ok ? el("button", { className: "ghost danger", textContent: "Disconnect", onclick: () => disconnectAcc(c) }) : null)));
+  });
+  $("#cons").replaceChildren(...cards);
+  const n = CON.filter(c => conStatus(c.p).ok).length;
+  $("#enterBtn").textContent = WEL?.welcomed ? "Back to Pantheon" : n ? "Enter Pantheon" : "Skip for now";
+  $("#enterNote").textContent = WEL?.welcomed ? "" : n ? `${n} of 4 connected. You can add the rest later from Accounts.` : "You can connect accounts later from Accounts in the top bar.";
+}
+$("#enterBtn").onclick = async () => {
+  if (!WEL?.welcomed) { await api("/api/welcome/done", { method: "POST" }); WEL.welcomed = true; }
+  document.body.classList.remove("landing"); setTab("home");
+};
+$("#fullGuide").onclick = e => { e.preventDefault(); openConnect({ p: "start", name: "Setting up Pantheon", icon: "logo", guideOnly: true }); };
+$("#conClose").onclick = () => $("#conDlg").close();
+$("#conDlg").addEventListener("close", () => { POLL = null; $("#conForm").replaceChildren(); });
+
+let POLL = null;
+async function openConnect(c) {
+  const d = $("#conDlg");
+  $("#conTitle").replaceChildren(el("span", { innerHTML: `<svg width="24" height="24" style="color:var(--gold)"><use href="#${c.icon}"/></svg>` }), c.guideOnly ? c.name : `Connect ${c.name}`);
+  $("#conGuide").innerHTML = "<p class='muted'>Loading the guide…</p>"; $("#conForm").replaceChildren(el("div", { className: "muted small", textContent: "Loading…" }));
+  $("#conForm").hidden = !!c.guideOnly; d.querySelector(".conwrap").style.gridTemplateColumns = c.guideOnly ? "1fr" : "";
+  d.showModal();
+  const [g, f] = await Promise.all([api("/api/guide/" + c.p), c.guideOnly ? null : api("/api/connect/" + c.p)]);
+  $("#conGuide").innerHTML = g.ok === false ? `<p class="err">${g.error}</p>` : md(g.markdown);
+  $("#conGuide").scrollTop = 0;
+  if (!c.guideOnly) renderConForm(c, f);
+}
+function renderConForm(c, f) {
+  const box = $("#conForm"), st = conStatus(c.p);
+  if (f.ok === false) { box.replaceChildren(el("div", { className: "err small", textContent: f.error })); return; }
+  const vals = {}, kids = [];
+  if (st.ok) kids.push(el("div", { className: "small", style: "color:var(--ok);margin-bottom:12px", textContent: "✓ " + st.text + ". Connect again only to switch accounts or renew." }));
+  if (f.links?.length) kids.push(el("div", { className: "links" }, f.links.map(l => el("a", { href: l.url, target: "_blank", rel: "noopener", textContent: l.label + " ↗" }))));
+  if (f.app_saved && c.p !== "claude") kids.push(el("div", { className: "small muted", style: "margin:6px 0 12px", textContent: "Your app's keys are already saved: leave those fields empty to reuse them." }));
+  for (const fl of f.fields || []) {
+    let inp;
+    if (fl.kind === "file") {
+      const fi = el("input", { type: "file", accept: fl.accept || "", hidden: true });
+      inp = el("div", { className: "fdrop", textContent: "Drop the file here or click to choose" });
+      const take = file => { if (!file) return; const r = new FileReader(); r.onload = () => { vals[fl.name] = r.result; inp.textContent = "✓ " + file.name; inp.classList.add("has"); }; r.readAsText(file); };
+      inp.onclick = () => fi.click(); fi.onchange = () => take(fi.files[0]);
+      inp.ondragover = e => { e.preventDefault(); }; inp.ondrop = e => { e.preventDefault(); take(e.dataTransfer.files[0]); };
+      kids.push(el("div", { className: "fl" }, el("label", { textContent: fl.label + (fl.optional ? " (optional)" : "") }), inp, fi, fl.help ? el("div", { className: "h", textContent: fl.help }) : null));
+      continue;
+    }
+    inp = el("input", { type: fl.kind === "secret" ? "password" : "text", autocomplete: "off", spellcheck: false, name: fl.name, placeholder: fl.placeholder || "" });
+    inp.oninput = () => { vals[fl.name] = inp.value; };
+    kids.push(el("div", { className: "fl" }, el("label", { textContent: fl.label + (fl.optional ? " (optional)" : "") }), inp, fl.help ? el("div", { className: "h", textContent: fl.help }) : null));
+  }
+  const msg = el("div", { className: "small" }), go = el("button", { className: "primary", style: "width:100%;padding:10px", textContent: st.ok ? "Connect again" : "Connect" });
+  go.onclick = async () => {
+    const missing = (f.fields || []).filter(x => !x.optional && !(f.app_saved && x.kind !== "text" && c.p !== "claude") && !(vals[x.name] || "").trim());
+    if (missing.length) { msg.className = "small err"; msg.textContent = "Fill in: " + missing.map(x => x.label).join(", "); return; }
+    go.disabled = true; msg.className = "small muted"; msg.textContent = "Checking…";
+    const r = await api("/api/connect/" + c.p, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ fields: vals }) });
+    for (const k in vals) delete vals[k];                       // don't keep secrets in the page
+    box.querySelectorAll("input").forEach(i => { i.value = ""; });
+    if (!r.ok) { go.disabled = false; msg.className = "small err"; msg.textContent = r.error; return; }
+    if (r.state === "browser") return waitBrowser(c, r, msg, go);
+    return connected(c, r);
+  };
+  kids.push(go, msg, el("div", { className: "safe", innerHTML: `<svg width="13" height="13" style="flex:none;margin-top:2px"><use href="#i-lock"/></svg><span>Saved only in your Mac's Keychain. Pantheon never shows, logs or sends it anywhere except ${c.name}.</span>` }));
+  box.replaceChildren(...kids);
+}
+async function waitBrowser(c, r, msg, go) {
+  msg.className = ""; msg.replaceChildren(el("div", { className: "wait" }, el("span", { className: "spin" }),
+    el("span", {}, "Finish signing in in your browser. ", el("a", { href: r.url, target: "_blank", rel: "noopener", textContent: "Open it again" }))));
+  const me = POLL = {}; const until = Date.now() + 10 * 60e3;
+  while (POLL === me && Date.now() < until) {
+    await new Promise(z => setTimeout(z, 2000));
+    if (POLL !== me) return;
+    const p = await api(`/api/connect/${c.p}/progress`);
+    if (p.state === "connected") return connected(c, p);
+    if (p.state === "failed" || p.ok === false) { go.disabled = false; msg.className = "small err"; msg.textContent = p.error || "Sign-in didn't finish. Try again."; return; }
+  }
+  if (POLL === me) { go.disabled = false; msg.className = "small err"; msg.textContent = "Timed out waiting for the browser sign-in. Try again."; }
+}
+async function connected(c, r = {}) {
+  const notes = [...(r.warnings || []), ...(r.note ? [r.note] : [])];
+  toast(`${c.name} connected${r.account ? " as " + r.account : ""}`, "ok");
+  await Promise.all([loadWelcome(), api("/api/accounts?fresh=1").then(a => { ACC = a; })]);
+  renderWelcome(); refreshForm();
+  if (!notes.length) return $("#conDlg").close();
+  $("#conForm").replaceChildren(                  // connected, but something needs a look: keep the dialog open
+    el("div", { style: "color:var(--ok);font-weight:650;margin-bottom:10px", textContent: `✓ ${c.name} connected${r.account ? " as " + r.account : ""}` }),
+    ...notes.map(n => el("div", { className: "small warn", style: "margin:6px 0", textContent: "⚠ " + n })),
+    el("div", { className: "small muted", style: "margin-top:10px", textContent: "The guide on the left explains how to fix each of these." }));
+}
+async function disconnectAcc(c) {
+  if (!await ask(`Disconnect ${c.name}?`, c.p === "claude" ? "Pantheon goes back to rule-based clip picks and template captions." :
+    `Planned ${c.name} posts won't go out until you connect again. Your app's keys stay saved, so reconnecting is quick.`, "Disconnect", true)) return;
+  const r = await api("/api/disconnect/" + c.p, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+  if (r.ok === false) return toast(r.error, "err");
+  toast(`${c.name} disconnected`);
+  await Promise.all([loadWelcome(), api("/api/accounts?fresh=1").then(a => { ACC = a; })]); renderWelcome(); refreshForm();
+}
+
+// The Calendar and Review pages run in iframes on other local ports. They can ask this page to open the
+// Accounts screen (optionally a platform's Connect dialog): postMessage({pantheon: "connect", platform}).
+window.addEventListener("message", e => {
+  let u; try { u = new URL(e.origin); } catch { return; }
+  if (!["127.0.0.1", "localhost"].includes(u.hostname) || e.data?.pantheon !== "connect") return;
+  setTab("welcome");
+  const c = CON.find(x => x.p === e.data.platform);
+  if (c) openConnect(c);
+});
+
+async function loadAccounts() { try { ACC = await api("/api/accounts"); refreshForm(); if (tab === "welcome") renderWelcome(); } catch {} }
+Promise.all([load(), loadWelcome()]).then(() => {
+  const t = location.hash.slice(1);
+  if (!WEL?.welcomed) setTab("welcome");
+  else if (["clips", "calendar", "review", "report", "welcome"].includes(t)) setTab(t);
+}).then(loadAccounts);
+setInterval(() => { if ((tab === "home" || tab === "clips") && !$("#dlg").open) load(); }, 4000);
+setInterval(() => fetch("/api/ping").catch(() => {}), 20000);          // "this page is open" (the Linux launcher stops when none is)
+</script>
+</body>
+</html>

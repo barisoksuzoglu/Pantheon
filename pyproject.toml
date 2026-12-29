@@ -1,0 +1,24 @@
+[project]
+name = "pantheon"
+version = "0.1.0"
+description = "Pantheon: multi-agent guitar content pipeline (ORION -> VULCAN -> MERLIN -> publishers)"
+requires-python = ">=3.10"
+dependencies = [
+    "anthropic>=2.0",
+    "librosa>=0.11",
+    "numpy>=1.26",
+    "scipy>=1.11",
+    "opencv-python-headless>=4.9",
+    "pydantic>=2.6",
+    "soundfile>=0.12",
+]
+
+[project.scripts]
+pantheon = "pantheon.cli:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["pantheon*"]

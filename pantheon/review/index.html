@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pantheon review</title>
+<style>
+  /* Matches the Pantheon main screen (pantheon/app/index.html): same tokens, fonts and background layer. */
+  :root{
+    --bg:#0c0a1d; --bg2:#141033; --glass:rgba(255,255,255,.035); --glass2:rgba(255,255,255,.06);
+    --line:rgba(255,255,255,.08); --line2:rgba(255,255,255,.14);
+    --text:#eeebf8; --muted:#9b95bd; --dim:#6f6993;
+    --gold:#f2c35c; --gold2:#d9962f; --goldglow:rgba(242,195,92,.28);
+    --ok:#5fd39a; --bad:#ff7a70; --r:16px;
+    --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;
+    /* names the page's script uses for inline colours */
+    --up:var(--ok); --down:var(--bad); --accent:var(--gold);
+  }
+  *{box-sizing:border-box} [hidden]{display:none!important}
+  html{background:var(--bg)}
+  body{margin:0;min-height:100vh;color:var(--text);font:14px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif}
+  body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+       background:radial-gradient(1200px 600px at 75% -10%,rgba(122,84,255,.18),transparent 60%),
+                  radial-gradient(900px 500px at -10% 10%,rgba(242,195,92,.08),transparent 60%),
+                  linear-gradient(180deg,var(--bg2),var(--bg) 480px)}
+  button,input,textarea{font:inherit;color:inherit}
+  button{background:var(--glass2);border:1px solid var(--line);border-radius:10px;padding:7px 13px;cursor:pointer;transition:.15s;white-space:nowrap}
+  button:hover:not(:disabled){border-color:var(--line2);background:rgba(255,255,255,.09)}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  button.primary{background:linear-gradient(180deg,var(--gold),var(--gold2));color:#1d1405;border:0;font-weight:700;box-shadow:0 6px 20px -8px var(--goldglow)}
+  button.primary:hover:not(:disabled){filter:brightness(1.06);box-shadow:0 8px 26px -6px var(--goldglow)}
+  button:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+  input[type=checkbox]{accent-color:var(--gold)}
+  textarea,input[type=text]{width:100%;background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:10px;padding:8px 11px;outline:none;resize:vertical;transition:.15s}
+  textarea:focus,input[type=text]:focus{border-color:rgba(242,195,92,.6);box-shadow:0 0 0 3px rgba(242,195,92,.12)}
+
+  /* toolbar (no brand: the main screen's header shows it) */
+  header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;padding:10px 26px;
+         background:rgba(12,10,29,.72);backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid var(--line)}
+  header .job{color:var(--dim);font-size:12px;font-family:ui-monospace,Menlo,monospace}
+  .badge{font-size:12px;padding:3px 10px;border-radius:99px;background:var(--glass);color:var(--muted);border:1px solid var(--line);white-space:nowrap}
+  .badge.warn{color:#ffd48a;border-color:rgba(242,195,92,.35)}
+  #save{margin-left:auto;font-size:12px;color:var(--muted)} #save.err{color:#ffb3ad}
+
+  main{max-width:1440px;margin:0 auto;padding:6px 26px 80px}
+  section{margin-top:30px}
+  h2{margin:0 0 4px;font-family:var(--serif);font-weight:600;font-size:21px;letter-spacing:.3px}
+  .hint{color:var(--muted);margin:0 0 14px;font-size:12.5px}
+  .tip{display:inline-grid;place-items:center;width:16px;height:16px;margin-left:4px;border-radius:50%;font-size:10.5px;font-weight:700;
+       font-style:normal;color:var(--dim);border:1px solid var(--line2);cursor:help;vertical-align:1px}
+  .tip:hover{color:var(--gold);border-color:var(--gold)}
+  .notice{background:linear-gradient(180deg,rgba(242,195,92,.10),rgba(242,195,92,.03));border:1px solid rgba(242,195,92,.35);
+          border-radius:12px;padding:11px 14px;color:#ffe2a3;margin:0 0 14px}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px}
+  .card{background:var(--glass);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column;
+        box-shadow:0 20px 60px -30px rgba(0,0,0,.6);transition:.18s}
+  .card:hover{border-color:var(--line2)}
+  .card.up{border-color:rgba(95,211,154,.6)} .card.down{border-color:rgba(255,122,112,.55);opacity:.85}
+  .card video{width:100%;aspect-ratio:9/16;background:#000;display:block;object-fit:contain}
+  .card .body{padding:12px 14px 14px;display:flex;flex-direction:column;gap:6px;flex:1}
+  .meta{display:flex;justify-content:space-between;color:var(--dim);font-size:12px;font-variant-numeric:tabular-nums}
+  .title{font-weight:650}
+  .why{color:var(--muted);font-size:12px}
+  .card details{font-size:12px;color:var(--muted)} .card summary{cursor:pointer} .card summary:hover{color:var(--text)}
+  .rate{display:flex;gap:8px;margin-top:auto;padding-top:4px}
+  .rate button{flex:1}
+  .rate button.on.up{background:linear-gradient(180deg,var(--gold),var(--gold2));color:#1d1405;border-color:transparent;font-weight:700}
+  .rate button.on.down{background:rgba(255,122,112,.14);border-color:rgba(255,122,112,.6);color:#ffb3ad}
+
+  .source{display:grid;grid-template-columns:minmax(260px,380px) 1fr;gap:22px;align-items:start}
+  .source video{width:100%;aspect-ratio:9/16;max-height:72vh;background:#000;border-radius:var(--r)}
+  .panel{background:var(--glass);border:1px solid var(--line);border-radius:var(--r);padding:18px;box-shadow:0 20px 60px -30px rgba(0,0,0,.6)}
+  .now{font-family:var(--serif);font-size:26px;font-variant-numeric:tabular-nums;margin-bottom:10px}
+  .marks{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+  .marks button b{font-variant-numeric:tabular-nums;color:var(--gold)}
+  kbd{font:11px ui-monospace,Menlo,monospace;padding:1px 5px;border:1px solid var(--line2);border-radius:4px;color:var(--muted)}
+  ul.list{list-style:none;padding:0;margin:14px 0 0;display:flex;flex-direction:column;gap:6px}
+  ul.list li{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.025);border:1px solid var(--line);border-radius:10px;padding:6px 8px}
+  ul.list .t{font-variant-numeric:tabular-nums;white-space:nowrap}
+  ul.list .n{color:var(--muted);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+  table{width:100%;border-collapse:separate;border-spacing:0;background:var(--glass);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+  th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  tr:last-child td{border-bottom:0}
+  th{color:var(--dim);font-weight:700;font-size:11px;letter-spacing:1.2px;text-transform:uppercase;background:rgba(255,255,255,.03)}
+  td.t{font-variant-numeric:tabular-nums;white-space:nowrap}
+  td.r{color:var(--muted);font-size:13px}
+  tr.picked td{background:rgba(242,195,92,.07)}
+  label.chk{display:flex;gap:6px;align-items:center;white-space:nowrap;cursor:pointer;color:var(--muted)}
+  .empty{color:var(--dim);font-style:italic}
+  @media(max-width:760px){.source{grid-template-columns:1fr} main{padding:6px 16px 60px} header{padding:10px 16px}}
+</style>
+</head>
+<body>
+<header>
+  <span class="job" id="job"></span>
+  <span class="badge" id="selector"></span>
+  <span id="save" role="status" aria-live="polite">Loading…</span>
+</header>
+<main>
+  <section id="vulcan-sec" hidden>
+    <h2>Finished videos</h2>
+    <p class="hint" id="vhint">What will be posted. Compare with the original cut.
+      <label style="margin-left:10px" title="The finished version is louder, and louder always sounds better. This evens out the volume so you judge only the processing."><input type="checkbox" id="match" checked> Match loudness</label></p>
+    <p class="hint" id="vhint-off" hidden>VULCAN was off: re-encoded only, not enhanced.</p>
+    <div class="grid" id="vclips"></div>
+    <p class="hint" id="vskipped"></p>
+  </section>
+  <section>
+    <h2 id="clips-h">Selected clips</h2>
+    <p class="notice" id="orion-off" hidden>ORION was off for this job: nothing to rate.</p>
+    <p class="hint" id="clips-hint">Would you post it?<i class="tip" title="👍 or 👎, plus a note if something's off (cut too early, boring start…). Ratings you gave the same moment in an earlier run are pre-filled.">i</i>
+      <span id="earlier"></span></p>
+    <div class="grid" id="clips"></div>
+  </section>
+
+  <section id="missed-sec">
+    <h2>Moments ORION missed</h2>
+    <p class="hint">Mark your best moments in the full recording.<i class="tip" title="Shortcuts: I = mark start · O = mark end · Space = play/pause · ← / → = 5 s back/forward">i</i></p>
+    <div class="source">
+      <video id="src" controls preload="metadata" playsinline></video>
+      <div class="panel">
+        <div class="now" id="now">0:00.0</div>
+        <div class="marks">
+          <button id="mark-in">Start: <b id="in-v">—</b></button>
+          <button id="mark-out">End: <b id="out-v">—</b></button>
+          <button id="play-mark" title="Play the marked range">▶ Play range</button>
+        </div>
+        <input type="text" id="missed-note" placeholder="Why it's good (optional)">
+        <div style="margin-top:8px"><button class="primary" id="add-missed" disabled>Add missed moment</button>
+          <span class="hint" id="mark-err" style="margin-left:8px"></span></div>
+        <ul class="list" id="missed"></ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="rej-sec">
+    <h2 id="rej-h">Rejected candidates</h2>
+    <p class="hint">Tick any ORION should have picked.</p>
+    <table><thead><tr><th>Time</th><th></th><th>ORION's reason</th><th>Score</th><th>Should've picked</th></tr></thead>
+      <tbody id="rejected"></tbody></table>
+  </section>
+
+  <section id="general-sec">
+    <h2>General notes</h2>
+    <p class="hint">What makes a moment worth posting for you?</p>
+    <textarea id="general" rows="4" placeholder="e.g. melodic phrases over fast runs"></textarea>
+  </section>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const fmt = (s) => { if (s == null || isNaN(s)) return "—"; const m = Math.floor(s / 60); const r = s - m * 60;
+  return `${m}:${r.toFixed(1).padStart(4, "0")}`; };
+const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props);
+  kids.forEach(k => n.append(k)); return n; };
+
+let job, state = { clips: {}, missed: [], rejected: {}, general_notes: "" };
+let markIn = null, markOut = null, stopAt = null, saveTimer = null;
+const src = $("src");
+
+async function load() {
+  job = await (await fetch("/api/job")).json();
+  $("job").textContent = job.job_id;
+  $("selector").textContent = job.orion_off ? "ORION off" : `selector: ${job.orion.selector}`;
+  if (job.orion.selector !== "claude") $("selector").classList.add("warn");
+  if (job.orion_off) {  // nothing to rate: show the clips only, never save feedback
+    $("orion-off").hidden = false; $("clips-hint").hidden = true;
+    ["missed-sec", "rej-sec", "general-sec"].forEach(id => $(id).hidden = true);
+    renderClips(); renderVulcan();
+    setStatus("Nothing to rate");
+    return;
+  }
+  src.src = job.source.url;
+  const fb = job.feedback;
+  // Ratings arrive already matched to clips by time range (clip ids change between ORION runs).
+  job.clips.forEach(c => { if (c.feedback) state.clips[c.clip_id] = { ...c.feedback }; });
+  job.rejected.forEach(r => { if (r.should_have_picked) state.rejected[r.candidate_id] = true; });
+  if (fb) {
+    state.missed = fb.missed;
+    state.general_notes = fb.general_notes || "";
+    if (fb.earlier_judgements) $("earlier").textContent =
+      `· ${fb.earlier_judgements} earlier judgement(s) kept`;
+  }
+  renderClips(); renderMissed(); renderRejected(); renderVulcan();
+  $("general").value = state.general_notes;
+  $("general").addEventListener("input", e => { state.general_notes = e.target.value; queueSave(); });
+  setStatus(fb ? `Saved ${new Date(fb.updated_at).toLocaleTimeString()}` : "Nothing saved yet");
+}
+
+function renderVulcan() {
+  const v = job.vulcan;
+  if (!v) return;
+  $("vulcan-sec").hidden = false;
+  const box = $("vclips"); box.innerHTML = "";
+  const vids = [];
+  const allPass = v.clips.length > 0 && v.clips.every(c => c.passthrough);
+  if (v.passthrough || allPass) {
+    $("vulcan-sec").querySelector("h2").textContent = "Videos to publish (VULCAN off)";
+    $("vhint").hidden = true; $("vhint-off").hidden = false;
+  }
+  v.clips.forEach(c => {
+    const video = el("video", { src: c.url, controls: true, preload: "metadata", playsInline: true });
+    if (c.passthrough) {
+      const dec = el("details", {}, el("summary", { textContent: "Details" }),
+                     el("ul", {}, ...c.decisions.map(d => el("li", { textContent: d }))));
+      dec.style.cssText = "font-size:12px;color:var(--muted)";
+      const warn = c.warnings.length ? el("div", { className: "why", textContent: "⚠ " + c.warnings.join(" · ") }) : "";
+      if (warn) warn.style.color = "var(--accent)";
+      box.append(el("article", { className: "card" }, video,
+        el("div", { className: "body" },
+          el("div", { className: "meta" }, el("span", { textContent: `${c.clip_id} · ${fmt(c.start_s)}–${fmt(c.end_s)}` }),
+             el("span", { textContent: c.size_mb != null ? `${c.size_mb} MB` : "" })),
+          el("div", { className: "title", textContent: c.title }),
+          el("div", { className: "why", textContent: "not enhanced (VULCAN off)" }), warn, dec)));
+      return;
+    }
+    let showing = "after";
+    const applyVol = () => {
+      const matched = Math.pow(10, (c.lufs_before - c.lufs_after) / 20);
+      video.volume = (showing === "after" && $("match").checked) ? Math.min(1, matched) : 1;
+    };
+    video.addEventListener("loadedmetadata", applyVol);
+    vids.push(applyVol);
+    const bA = el("button", { textContent: "Finished", className: "on up" });
+    const bB = el("button", { textContent: "Original cut" });
+    const flip = (to) => {
+      if (to === showing) return;
+      const t = video.currentTime, playing = !video.paused;
+      showing = to; video.src = to === "after" ? c.url : c.before_url;
+      video.addEventListener("loadedmetadata", () => { video.currentTime = t; applyVol(); if (playing) video.play(); },
+                             { once: true });
+      bA.classList.toggle("on", to === "after"); bA.classList.toggle("up", to === "after");
+      bB.classList.toggle("on", to === "before"); bB.classList.toggle("up", to === "before");
+    };
+    bA.onclick = () => flip("after"); bB.onclick = () => flip("before");
+    const dec = el("details", {}, el("summary", { textContent: "What VULCAN did" }),
+                   el("ul", {}, ...c.decisions.map(d => el("li", { textContent: d }))));
+    dec.style.cssText = "font-size:12px;color:var(--muted)";
+    const warn = c.warnings.length ? el("div", { className: "why", textContent: "⚠ " + c.warnings.join(" · ") }) : "";
+    if (warn) warn.style.color = "var(--accent)";
+    box.append(el("article", { className: "card" }, video,
+      el("div", { className: "body" },
+        el("div", { className: "meta" }, el("span", { textContent: `${c.clip_id} · ${fmt(c.start_s)}–${fmt(c.end_s)}` }),
+           el("span", { textContent: `${c.size_mb} MB` })),
+        el("div", { className: "title", textContent: c.title }),
+        el("div", { className: "why", textContent: `${c.lufs_before} → ${c.lufs_after} LUFS · peak ${c.tp_after} dBTP · ${c.framing}` }),
+        el("div", { className: "rate" }, bA, bB), warn, dec)));
+  });
+  $("match").onchange = () => vids.forEach(f => f());
+  const parts = [];
+  if (v.skipped.length) parts.push(`Not processed (you rated them Skip): ${v.skipped.map(s => `${s.clip_id} ${fmt(s.start_s)}`).join(", ")}.`);
+  if (v.failed.length) parts.push(`Failed: ${v.failed.map(f => `${f.clip_id} (${f.error})`).join("; ")}.`);
+  $("vskipped").textContent = parts.join(" ");
+}
+
+function renderClips() {
+  $("clips-h").textContent = `Selected clips (${job.clips.length})`;
+  const grid = $("clips"); grid.innerHTML = "";
+  if (!job.clips.length) grid.append(el("p", { className: "empty", textContent: "ORION selected nothing." }));
+  if (job.orion_off) {
+    $("clips-h").textContent = `Clips used (${job.clips.length})`;
+    job.clips.forEach(c => grid.append(el("article", { className: "card" },
+      el("video", { src: c.url, controls: true, preload: "metadata", playsInline: true }),
+      el("div", { className: "body" },
+        el("div", { className: "meta" }, el("span", { textContent: `${c.clip_id} · ${fmt(c.start_s)}–${fmt(c.end_s)}` }),
+           el("span", { textContent: `${c.duration_s.toFixed(1)}s` })),
+        el("div", { className: "title", textContent: c.title }),
+        el("div", { className: "why", textContent: c.why_selected })))));
+    return;
+  }
+  job.clips.forEach(c => {
+    const s = state.clips[c.clip_id] ||= { rating: null, notes: "" };
+    const card = el("article", { className: "card" });
+    const video = el("video", { src: c.url, controls: true, preload: "metadata", playsInline: true });
+    const up = el("button", { className: "up", textContent: "👍 Post it" });
+    const down = el("button", { className: "down", textContent: "👎 Skip" });
+    up.setAttribute("aria-pressed", "false"); down.setAttribute("aria-pressed", "false");
+    const sync = () => {
+      card.className = "card" + (s.rating ? " " + s.rating : "");
+      up.classList.toggle("on", s.rating === "up"); down.classList.toggle("on", s.rating === "down");
+      up.setAttribute("aria-pressed", s.rating === "up"); down.setAttribute("aria-pressed", s.rating === "down");
+    };
+    up.onclick = () => { s.rating = s.rating === "up" ? null : "up"; sync(); queueSave(); };
+    down.onclick = () => { s.rating = s.rating === "down" ? null : "down"; sync(); queueSave(); };
+    const notes = el("textarea", { rows: 2, placeholder: "Note (optional)", value: s.notes });
+    notes.setAttribute("aria-label", `Notes for ${c.clip_id}`);
+    notes.oninput = () => { s.notes = notes.value; queueSave(); };
+    card.append(video, el("div", { className: "body" },
+      el("div", { className: "meta" },
+        el("span", { textContent: `${c.clip_id} · ${fmt(c.start_s)}–${fmt(c.end_s)}` }),
+        el("span", { textContent: `${c.duration_s.toFixed(1)}s · ${c.score}` })),
+      el("div", { className: "title", textContent: c.title }),
+      el("div", { className: "why", textContent: c.why_selected }),
+      checkBadge(c),
+      el("div", { className: "rate" }, up, down), notes));
+    sync(); grid.append(card);
+  });
+}
+
+function checkBadge(c) {  // the guitarist's decision on the main screen's Clips tab, if any
+  if (!c.clip_check && !c.deleted) return "";
+  const ok = c.clip_check === "approved";
+  const text = ok ? "✓ approved on the Clips page"
+    : c.clip_check === "rejected" ? "✗ rejected on the Clips page" : "clip file deleted";
+  const b = el("div", { className: "why", textContent: text + (c.deleted ? " (file deleted; plays from the recording)" : "") });
+  b.style.color = ok ? "var(--up)" : "var(--down)";
+  return b;
+}
+
+function renderMissed() {
+  const ul = $("missed"); ul.innerHTML = "";
+  if (!state.missed.length) ul.append(el("li", { className: "empty", textContent: "No missed moments marked yet." }));
+  state.missed.forEach((m, i) => {
+    const play = el("button", { textContent: "▶", title: "Play" }); play.onclick = () => playRange(m.start_s, m.end_s);
+    const del = el("button", { textContent: "✕", title: "Remove" });
+    del.onclick = () => { state.missed.splice(i, 1); renderMissed(); queueSave(); };
+    ul.append(el("li", {}, play,
+      el("span", { className: "t", textContent: `${fmt(m.start_s)}–${fmt(m.end_s)} (${(m.end_s - m.start_s).toFixed(1)}s)` }),
+      el("span", { className: "n", textContent: m.notes || "", title: m.notes || "" }), del));
+  });
+}
+
+function renderRejected() {
+  $("rej-h").textContent = `Rejected candidates (${job.rejected.length})`;
+  const tb = $("rejected"); tb.innerHTML = "";
+  job.rejected.forEach(r => {
+    const tr = el("tr");
+    const play = el("button", { textContent: "▶", title: "Play in the player above" });
+    play.onclick = () => { playRange(r.start_s, r.end_s); src.scrollIntoView({ behavior: "smooth", block: "center" }); };
+    const box = el("input", { type: "checkbox", checked: !!state.rejected[r.candidate_id] });
+    const sync = () => tr.classList.toggle("picked", box.checked);
+    box.onchange = () => { state.rejected[r.candidate_id] = box.checked; sync(); queueSave(); };
+    tr.append(el("td", { className: "t", textContent: `${fmt(r.start_s)}–${fmt(r.end_s)}` }), el("td", {}, play),
+      el("td", { className: "r", textContent: r.reason }), el("td", { className: "t", textContent: r.quality ?? "—" }),
+      el("td", {}, el("label", { className: "chk" }, box, "Yes")));
+    sync(); tb.append(tr);
+  });
+}
+
+function playRange(a, b) { src.currentTime = a; stopAt = b; src.play(); }
+src.addEventListener("timeupdate", () => {
+  $("now").textContent = fmt(src.currentTime);
+  if (stopAt != null && src.currentTime >= stopAt) { src.pause(); stopAt = null; }
+});
+src.addEventListener("seeking", () => { if (stopAt != null && (src.currentTime < 0)) stopAt = null; });
+
+function updateMarks() {
+  $("in-v").textContent = fmt(markIn); $("out-v").textContent = fmt(markOut);
+  let err = "";
+  if (markIn != null && markOut != null) {
+    const d = markOut - markIn;
+    if (d <= 0) err = "End must be after start.";
+    else if (d > 60) err = "That's over a minute. Mark the core moment.";
+  }
+  $("mark-err").textContent = err;
+  $("add-missed").disabled = !(markIn != null && markOut != null && !err);
+}
+const setIn = () => { markIn = +src.currentTime.toFixed(2); updateMarks(); };
+const setOut = () => { markOut = +src.currentTime.toFixed(2); updateMarks(); };
+$("mark-in").onclick = setIn; $("mark-out").onclick = setOut;
+$("play-mark").onclick = () => { if (markIn != null && markOut != null && markOut > markIn) playRange(markIn, markOut); };
+$("add-missed").onclick = () => {
+  state.missed.push({ start_s: markIn, end_s: markOut, notes: $("missed-note").value.trim() });
+  state.missed.sort((a, b) => a.start_s - b.start_s);
+  markIn = markOut = null; $("missed-note").value = ""; updateMarks(); renderMissed(); queueSave();
+};
+document.addEventListener("keydown", e => {
+  if (["TEXTAREA", "INPUT"].includes(e.target.tagName) || e.metaKey || e.ctrlKey) return;
+  if (e.key === "i" || e.key === "I") setIn();
+  else if (e.key === "o" || e.key === "O") setOut();
+  else if (e.key === " " && e.target.tagName !== "BUTTON" && e.target.tagName !== "VIDEO") {
+    e.preventDefault(); src.paused ? src.play() : src.pause(); }
+  else if (e.key === "ArrowRight") src.currentTime += 5;
+  else if (e.key === "ArrowLeft") src.currentTime = Math.max(0, src.currentTime - 5);
+});
+
+function setStatus(t, err = false) { $("save").textContent = t; $("save").classList.toggle("err", err); }
+function queueSave() { setStatus("Unsaved changes…"); clearTimeout(saveTimer); saveTimer = setTimeout(save, 600); }
+async function save() {
+  if (job.orion_off) return;
+  setStatus("Saving…");
+  const body = {
+    clips: job.clips.map(c => ({ clip_id: c.clip_id, start_s: c.start_s, end_s: c.end_s,
+      rating: state.clips[c.clip_id]?.rating ?? null, notes: state.clips[c.clip_id]?.notes ?? "" })),
+    missed: state.missed,
+    rejected: job.rejected.map(r => ({ candidate_id: r.candidate_id, start_s: r.start_s, end_s: r.end_s,
+      should_have_picked: !!state.rejected[r.candidate_id] })),
+    general_notes: state.general_notes,
+  };
+  try {
+    const res = await fetch("/api/feedback", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body) });
+    const out = await res.json();
+    if (!out.ok) throw new Error(out.error);
+    setStatus(`Saved ${new Date(out.saved_at).toLocaleTimeString()}`);
+  } catch (err) { setStatus(`Not saved: ${err.message}`, true); }
+}
+window.addEventListener("beforeunload", e => { if (saveTimer && $("save").textContent.startsWith("Unsaved")) e.preventDefault(); });
+load().catch(err => setStatus(`Failed to load: ${err.message}`, true));
+</script>
+</body>
+</html>
