@@ -530,7 +530,7 @@ function railFor(j) {
 }
 function jobState(j) {   // [text, css class]
   if (j.running) return ["Working…", ""];
-  if (j.queued) return ["Queued", ""];
+  if (j.queued) return ["Waiting its turn", ""];
   const ss = Object.values(j.stages).map(s => s.status);
   if (ss.includes("failed")) return ["Stopped with an error", "bad"];
   if (ss.includes("running")) return ["Interrupted · press Resume", ""];
@@ -538,6 +538,7 @@ function jobState(j) {   // [text, css class]
   const waitingPosts = (j.posts.ready_for_approval || 0) + (j.posts.draft || 0);
   if (j.stages.approval.status === "waiting" && waitingPosts) return [`${waitingPosts} posts to approve`, ""];
   if (j.stages.publish.status === "waiting") return ["Scheduled", "ok"];
+  if (j.no_clips && j.stages.report.status === "done") return ["No clips found", ""];
   if (j.stages.report.status === "done") return ["Finished", "ok"];
   return ["Paused", ""];
 }
@@ -555,9 +556,10 @@ function renderJobs() {
           el("div", { className: "st" }, el("b", { className: stCls, textContent: stText }),
             ` · ${fmtDur(j.duration_s || 0)}${published ? ` · ${published} published` : ""}${off.length ? " · " + off.join(", ") + " off" : ""}`))),
       railFor(j),
+      j.no_clips ? el("div", { className: "small muted", style: "margin-top:8px", textContent: "ORION: " + j.no_clips }) : null,
       el("div", { className: "jact" },
-        clipsWaiting ? el("button", { className: "primary", textContent: "Check clips", onclick: () => setTab("clips") }) : null,
-        !j.running && !j.queued && !clipsWaiting && jobState(j)[0] !== "Finished" ? el("button", { textContent: "Resume", onclick: () => act(j.id, "resume") }) : null,
+        clipsWaiting && !j.running && !j.queued ? el("button", { className: "primary", textContent: "Check clips", onclick: () => setTab("clips") }) : null,
+        !j.running && !j.queued && !clipsWaiting && !["Finished", "No clips found"].includes(stText) ? el("button", { textContent: "Resume", onclick: () => act(j.id, "resume") }) : null,
         j.has_report ? el("button", { textContent: "Report", onclick: () => showReport(j.id) }) : null,
         j.stages.orion.status === "done" ? el("button", { textContent: "Rate clips", title: "Rate ORION's picks so it learns your taste", onclick: () => showReview(j.id) }) : null,
         el("button", { className: "ghost", textContent: openJob === j.id ? "Hide log" : "Log", onclick: () => { openJob = openJob === j.id ? null : j.id; renderJobs(); } }),
@@ -716,6 +718,7 @@ async function load() {
     if (was !== undefined && was !== st) {
       if (/clips to check/.test(st)) toast(`${j.name}: ${st}`, "ok");
       else if (st === "Finished") toast(`${j.name} is finished`, "ok");
+      else if (st === "No clips found") toast(`${j.name}: ORION found nothing worth posting`, "");
       else if (st === "Stopped with an error") toast(`${j.name} stopped with an error (open its Log)`, "err");
       else if (/posts to approve/.test(st)) toast(`${j.name}: ${st}`, "ok");
     }
@@ -724,7 +727,7 @@ async function load() {
   const open = H.jobs.reduce((n, j) => n + (j.clip_counts ? j.clip_counts.open : 0), 0);
   $("#clipBadge").hidden = !open; $("#clipBadge").textContent = open;
   document.title = open ? `(${open}) Pantheon` : "Pantheon";
-  const waiting = H.jobs.filter(j => j.clip_counts && !j.running).map(j => j.id).join(",");
+  const waiting = H.jobs.filter(j => j.clip_counts && !j.running).map(j => j.id + (j.queued ? "+" : "")).join(",");
   if (tab === "clips" && waiting !== CK_SEEN) loadClips();
 }
 
@@ -733,7 +736,7 @@ let CK = null, CK_SEEN = null;
 const fmtT = s => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, "0")}`;
 async function loadClips() {
   CK = await api("/api/clips");
-  CK_SEEN = CK.jobs.map(j => j.id).join(",");
+  CK_SEEN = CK.jobs.map(j => j.id + (j.queued ? "+" : "")).join(",");
   renderClips();
 }
 function renderClips() {
@@ -748,8 +751,8 @@ function renderClips() {
   for (const j of CK.jobs) {
     const n = j.counts, perClip = Math.max(1, j.platforms.length);
     const sec = el("section", { className: "card", style: "margin-bottom:22px" });
-    const go = el("button", { className: "primary", disabled: n.open > 0,
-      textContent: n.open ? `${n.open} left to decide` : n.approved ? `Continue · ${n.approved} clip${n.approved > 1 ? "s" : ""}, ${n.approved * perClip} posts` : "Continue · nothing to post",
+    const go = el("button", { className: "primary", disabled: n.open > 0 || j.queued,
+      textContent: j.queued ? "✓ Sent · waiting its turn" : n.open ? `${n.open} left to decide` : n.approved ? `Continue · ${n.approved} clip${n.approved > 1 ? "s" : ""}, ${n.approved * perClip} posts` : "Continue · nothing to post",
       onclick: () => clipsGo(j) });
     sec.append(el("div", { className: "ckh" },
       el("div", {}, el("h2", { style: "margin:0 0 4px", textContent: j.name || j.id }),
@@ -774,6 +777,7 @@ function renderClips() {
           el("button", { className: "ok", textContent: c.decision === "approved" ? "✓ Approved" : "✓ Approve", onclick: () => set("approved") }),
           el("button", { className: "no", textContent: c.decision === "rejected" ? "✕ Rejected" : "✕ Reject", onclick: () => set("rejected") }))));
     }
+    if (j.queued) sec.append(el("div", { className: "small muted", style: "margin-bottom:12px", textContent: "All set. It continues by itself as soon as one of the recordings being processed is done; you can still change your mind until then." }));
     sec.append(grid, el("div", { className: "small muted", style: "margin-top:12px" }, "Shortcuts: point at a clip, then ", el("kbd", { textContent: "A" }), " approve · ",
       el("kbd", { textContent: "R" }), " reject · ", el("kbd", { textContent: "Space" }), " play")); box.append(sec);
   }

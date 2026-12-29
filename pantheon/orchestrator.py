@@ -52,6 +52,8 @@ def plan_stage(job: Job, name: str, cfg: Config | None = None) -> tuple[str, obj
             return "skip", "ORION was off: you chose the clips yourself"
         if cfg is not None and not cfg.publishing.clip_check:
             return "skip", "the clip check is switched off in the settings (publishing.clip_check)"
+    if name in ("vulcan", "merlin", "approval", "publish") and clips_stage.none_found(job):
+        return "skip", "ORION found no clip worth posting in this recording"
     cs = job.stage("clips")
     if (name in ("vulcan", "merlin", "approval", "publish") and cs["status"] == "done"
             and not (cs.get("outputs") or {}).get("approved")):

@@ -99,10 +99,21 @@ def counts(job: Job) -> dict:
             "open": sum(c["decision"] is None for c in cl)}
 
 
+def none_found(job: Job) -> str | None:
+    """ORION finished but picked nothing (a tuning take, a very short video): its explanation, else None."""
+    if job.stage("orion")["status"] != "done" or not _orion_path(job).exists():
+        return None
+    out = full_output(job)
+    if out.get("clips"):
+        return None
+    return out.get("overall_assessment") or "ORION found no moment worth posting in this recording."
+
+
 def run(job: Job, cfg: Config, log=print) -> dict:
     out = full_output(job)
-    if not out.get("clips"):
-        raise RuntimeError("ORION produced no clips to check")
+    if not out.get("clips"):                # a result, not an error: there is simply nothing to post
+        log("  ORION found no clip worth posting in this recording")
+        return {"approved": 0, "rejected": 0, "approved_ids": [], "rejected_ids": [], "none_found": True}
     try:                                    # browser-playable copies for the Clips page (ORION's review uses them too)
         from .review.server import ensure_previews
         if not _all_path(job).exists() or decisions(job).get("filtered_sha") is None:

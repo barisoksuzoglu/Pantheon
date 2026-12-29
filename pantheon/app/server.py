@@ -300,6 +300,7 @@ class App:
                            for n in jobs.STAGES},
                 "posts": posts, "thumb": thumb,
                 "clip_counts": clips.counts(j) if j.stage("clips")["status"] == "waiting" else None,
+                "no_clips": clips.none_found(j) if j.stage("clips")["status"] in ("done", "skipped") else None,
                 "running": j.id in self.running, "queued": j.id in self.queued,
                 "has_report": j.path("90_report", "report.md").exists()}
 
@@ -319,7 +320,7 @@ class App:
             if j.stage("clips")["status"] != "waiting" or j.id in self.running:
                 continue
             out.append({"id": j.id, "name": j.state["source"].get("original_name"), "counts": clips.counts(j),
-                        "platforms": jobs.job_options(j)["platforms"], "clips": clips.clip_list(j)})
+                        "queued": j.id in self.queued, "platforms": jobs.job_options(j)["platforms"], "clips": clips.clip_list(j)})
         # Are captions still MERLIN's simple templates (Claude not signed in)? Judge by the latest MERLIN run.
         template = None
         for j in reversed(jobs.list_jobs(self.cfg.jobs_dir)):
