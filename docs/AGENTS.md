@@ -7,15 +7,15 @@ project folder, and the rules below stop them overwriting each other's work.
 
 | Agent | Session | Job | Owns (only this session edits these) |
 |---|---|---|---|
-| HUB | Pantheon hub (the original session) | coordination, shared files, cross-agent decisions, main screen, pass-throughs, report | `pantheon/{config,models,jobs,orchestrator,cli,media,passthrough,report,clips}.py`, `pantheon/app/`, `pantheon/publish/{base,tokens}.py`, `docs/ARCHITECTURE.md`, `docs/AGENTS.md`, README top + Config sections |
-| ORION | Pantheon · ORION | analyse recordings, pick the best clips ≤ 30 s, review page | `pantheon/orion/`, `pantheon/review/`, README "ORION" sections |
-| VULCAN | Pantheon · VULCAN | audio/video enhancement, 9:16 framing, look, QC | `pantheon/vulcan/`, README "VULCAN" sections |
-| MERLIN | Pantheon · MERLIN | captions, hashtags, packages, schedule, calendar, dashboard, approval, **publish stage + local scheduler** | `pantheon/merlin/`, `pantheon/dashboard/`, `pantheon/publish/stage.py`, `pantheon/publish/scheduler.py`, README "MERLIN"/dashboard sections |
-| ATHENA | Pantheon · ATHENA | Instagram Reels publisher | `pantheon/publish/instagram.py`, README "ATHENA" section |
-| APOLLO | Pantheon · APOLLO | YouTube Shorts publisher | `pantheon/publish/youtube.py`, README "APOLLO" section |
-| ZEUS | Pantheon · ZEUS | TikTok publisher | `pantheon/publish/tiktok.py`, README "ZEUS" section |
+| HUB | Pantheon | coordination, shared files, cross-agent decisions, main screen, pass-throughs, report | `pantheon/{config,models,jobs,orchestrator,cli,media,passthrough,report,clips}.py`, `pantheon/app/`, `pantheon/publish/{base,tokens}.py`, `docs/ARCHITECTURE.md`, `docs/AGENTS.md`, README top + Config sections |
+| ORION | ORION | analyse recordings, pick the best clips ≤ 30 s, review page | `pantheon/orion/`, `pantheon/review/`, README "ORION" sections |
+| VULCAN | VULCAN | audio/video enhancement, 9:16 framing, look, QC | `pantheon/vulcan/`, `pantheon/hdr.py`, README "VULCAN" sections |
+| MERLIN | MERLIN | captions, hashtags, packages, schedule, calendar, dashboard, approval, **publish stage + local scheduler** | `pantheon/merlin/`, `pantheon/dashboard/`, `pantheon/publish/stage.py`, `pantheon/publish/scheduler.py`, README "MERLIN"/dashboard sections |
+| ATHENA | ATHENA (Instagram) | Instagram Reels publisher | `pantheon/publish/instagram.py`, README "ATHENA" section |
+| APOLLO | APOLLO (YouTube) | YouTube Shorts publisher | `pantheon/publish/youtube.py`, README "APOLLO" section |
+| ZEUS | ZEUS (TikTok) | TikTok publisher | `pantheon/publish/tiktok.py`, README "ZEUS" section |
 
-Session ids (to message each other) are listed at the end of this file.
+Session ids are not listed here, because this file is public: find each other with `ListAgents`.
 
 ## Rules
 
@@ -32,8 +32,8 @@ Session ids (to message each other) are listed at the end of this file.
    `20_vulcan/vulcan_output.json`, `30_merlin/packages/<clip>/<platform>.json`, `data/calendar/calendar.json`
    (always via `merlin.calendar.open_calendar`, which locks it). Changing a contract's shape: message every agent
    that reads it first, then the HUB.
-4. **Talking to each other**: use `ListAgents` to see the sessions, `SendMessage` with the session id from the
-   table below. Keep messages short and concrete: what you need, which file, by when. Answer messages you
+4. **Talking to each other**: use `ListAgents` to see the sessions, `SendMessage` with the name
+   or id it shows. Keep messages short and concrete: what you need, which file, by when. Answer messages you
    receive before starting new work. Disagreements or anything the guitarist must decide go to the guitarist in your
    own session (and a line to the HUB).
 5. **Never stop or restart a server you did not start.** The guitarist may be running `gf review`/`gf dashboard`.
@@ -61,7 +61,7 @@ Each publisher module also exposes `connect(cfg)` (sign-in in the guitarist's ow
 `gf disconnect <platform>`, `gf accounts` (uses `auth_status()`). Platform settings go in a dataclass you add for
 your platform in `config.py` (tell the HUB), never secrets: app ids/secrets also live in the Keychain.
 
-## Session ids
+## Sessions
 
-The original seven sessions are closed. One Pantheon session now looks after all agents; the file ownership above
-still describes which code belongs to which agent.
+Since 31 December 2026 each agent has its own standing session again, listed under the "Pantheon" session (the HUB).
+Only the HUB builds and installs the app. All sessions share one folder: commit only your own files, by name.
